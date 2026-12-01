@@ -74,9 +74,16 @@
       const groups = p.groups ? [...new Set(p.groups.map(g => `${g.type}${g.fuelCode ? ` (${g.fuelCode})` : ''}: ${g.status}${g.date ? `; source last reported ${g.date}` : ''}`))].join('; ') : 'Your pin — personal note';
       return `${groups}. ${p.source}. ${p.period}${p.date ? `. Record date: ${p.date}` : ''}`;
     }
+    function revealDetails(target) {
+      details.hidden = false;
+      target.focus({ preventScroll: true });
+      details.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     function showDetails(p) {
       selection = p;
-      details.replaceChildren(node('h4', p.name), node('p', metadata(p)), node('p', `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`));
+      const heading = node('h4', p.name);
+      heading.tabIndex = -1;
+      details.replaceChildren(heading, node('p', metadata(p)), node('p', `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`));
       if (p.notes) details.append(node('p', p.notes));
       if (p.sourceUrl && /^https:\/\//.test(p.sourceUrl)) {
         const link = node('a', 'Source and definitions'); link.href = p.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; details.append(link);
@@ -91,17 +98,18 @@
         };
         actions.append(edit, move, del); details.append(actions);
       }
-      details.hidden = false;
-      if (window.innerWidth <= 760) details.scrollIntoView({block: 'nearest'});
+      revealDetails(heading);
     }
     function showCluster(cluster) {
       details.replaceChildren(node('h4', `${cluster.count} places grouped at this scale`), node('p', 'Zoom in to separate nearby markers, or choose a place below. The count is locations, not risk.'));
       const select = node('select'); select.setAttribute('aria-label', 'Places in this marker group');
       const sorted = [...cluster.members].sort((a,b) => a.record.name.localeCompare(b.record.name));
+      select.size = Math.min(sorted.length, 5);
       sorted.forEach((p, i) => select.append(new Option(p.record.name, String(i))));
+      select.selectedIndex = 0;
       const button = node('button', 'Show place details'); button.type = 'button'; button.onclick = () => showDetails(sorted[Number(select.value)].record);
-      details.append(select, button); details.hidden = false;
-      if (window.innerWidth <= 760) details.scrollIntoView({block: 'nearest'});
+      details.append(select, button);
+      revealDetails(select);
     }
     function updateList() {
       const query = search.value.trim().toLowerCase();
