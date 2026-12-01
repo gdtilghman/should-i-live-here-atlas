@@ -18,8 +18,8 @@ const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 function layer() {
   const payload = readJson(layerPath);
-  assert.strictEqual(payload.datasets.length, 1);
-  return payload.datasets[0];
+  assert.deepStrictEqual(payload.datasets.map(d => d.id), ['hot-days-95f', 'warm-nights-70f', 'freezing-days-32f']);
+  return payload.datasets.find(d => d.id === 'hot-days-95f');
 }
 
 test('the heat layer covers the atlas and marks its one gap with a reason', () => {

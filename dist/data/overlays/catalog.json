@@ -9,7 +9,7 @@
       "color": "#f6ca72",
       "source": "US EIA-860M",
       "sourceUrl": "https://www.eia.gov/electricity/data/eia860m/",
-      "period": "Preliminary August 2026 inventory; released September 24, 2026",
+      "period": "Preliminary October 2026 inventory, released November 24, 2026",
       "defaultStatus": "Operating (OP)",
       "relatedFamilies": [
         "cancer",
@@ -19,8 +19,8 @@
         "climate"
       ],
       "caveat": "EIA-tracked grid-connected facilities, generally at least 1 MW; not every rooftop system. One representative point per plant; mixed technologies/statuses retained. Type and status filters match the same generator record. Storage is not a fuel. A location is not an exposure, emission or historical operating record.",
-      "count": 18465,
-      "retrieved": "2026-10-05"
+      "count": 18624,
+      "retrieved": "2026-12-01"
     },
     {
       "id": "health",
@@ -29,7 +29,7 @@
       "color": "#80d9bc",
       "source": "HRSA health-center sites",
       "sourceUrl": "https://data.hrsa.gov/topics/health-centers",
-      "period": "Directory snapshot 2026-10-05",
+      "period": "Directory snapshot 2026-12-01",
       "relatedFamilies": [
         "healthcare",
         "places",
@@ -37,8 +37,8 @@
         "community"
       ],
       "caveat": "Permanent and seasonal health-center service sites; excludes administrative-only and mobile-van base addresses. Not all clinics, hospitals or physicians. Listed service sites do not establish appointment availability, quality or individual access.",
-      "count": 16038,
-      "retrieved": "2026-10-05"
+      "count": 16198,
+      "retrieved": "2026-12-01"
     },
     {
       "id": "crashes",
@@ -79,16 +79,17 @@
       "color": "#57cbdc",
       "source": "CMS Provider of Services via HRSA",
       "sourceUrl": "https://data.hrsa.gov/data/data-sources",
-      "period": "Directory snapshot 2026-10-05",
+      "period": "Directory snapshot 2026-12-01",
       "relatedFamilies": [
         "healthcare",
         "places",
         "cancer",
         "community"
       ],
-      "caveat": "CMS-listed hospital facilities, including critical-access and specialty types; one point per CMS provider number. Not all care providers. Directory membership is not a live operating status, quality rating, capacity or travel-time estimate. Verify services with the facility.",
-      "count": 6594,
-      "retrieved": "2026-10-05"
+      "caveat": "CMS-listed hospitals, including critical-access and specialty hospitals. Verify current services and capacity with the facility. Emergency services come from CMS Hospital General Information. Unmatched hospitals show unknown.",
+      "statusLabel": "Emergency services",
+      "count": 6602,
+      "retrieved": "2026-12-01"
     },
     {
       "id": "epa",
@@ -97,7 +98,7 @@
       "color": "#90bdf5",
       "source": "EPA Facility Registry Service",
       "sourceUrl": "https://www.epa.gov/frs/geospatial-data-download-service",
-      "period": "Registry snapshot 2026-10-05",
+      "period": "Registry snapshot 2026-12-01",
       "relatedFamilies": [
         "air",
         "water",
@@ -106,8 +107,8 @@
         "disasters"
       ],
       "caveat": "Facility program listings, not measured exposure or proof of violations. NPDES dischargers include industrial facilities and are not drinking-water service areas. One point per registry ID across included programs. Status is the source program status, not a claim that a facility is operating. Included categories are shown in the type filter.",
-      "count": 27686,
-      "retrieved": "2026-10-05"
+      "count": 27709,
+      "retrieved": "2026-12-01"
     },
     {
       "id": "tri",
@@ -174,6 +175,36 @@
       "period": "2025 discoveries; retrieved 2026-10-28",
       "count": 1664,
       "retrieved": "2026-10-28"
+    },
+    {
+      "id": "schools",
+      "label": "Public schools",
+      "color": "#e8a6c8",
+      "source": "NCES EDGE",
+      "sourceUrl": "https://nces.ed.gov/programs/edge/geographic/schoollocations",
+      "period": "2024–25 school year",
+      "caveat": "The directory shows locations of public schools. Contact the district for current enrollment boundaries and school status.",
+      "file": "schools.json",
+      "relatedFamilies": [
+        "community"
+      ],
+      "count": 100138,
+      "retrieved": "2026-12-01"
+    },
+    {
+      "id": "libraries",
+      "label": "Public libraries",
+      "color": "#97d6de",
+      "source": "IMLS Public Libraries Survey",
+      "sourceUrl": "https://www.imls.gov/research-evaluation/surveys/public-libraries-survey-pls",
+      "period": "FY2024",
+      "caveat": "Central libraries and fixed branches from the survey. Check with the library for current hours and services.",
+      "file": "libraries.json",
+      "relatedFamilies": [
+        "community"
+      ],
+      "count": 16276,
+      "retrieved": "2026-12-01"
     }
   ]
 }

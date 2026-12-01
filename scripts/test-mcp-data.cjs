@@ -36,8 +36,7 @@ test('measures follow the manifest, with no extras', { skip }, () => {
   const expected = [];
   for (const [family, entry] of Object.entries(manifest.families))
     for (const d of entry.datasets) expected.push({ family, d, entry });
-  assert.equal(packed.measures.length, 73);
-  assert.equal(expected.length, 73);
+  assert.equal(packed.measures.length, expected.length);
   packed.measures.forEach((m, i) => {
     const { family, d, entry } = expected[i];
     assert.equal(m.index, i);
@@ -47,7 +46,8 @@ test('measures follow the manifest, with no extras', { skip }, () => {
     assert.equal(m.title, d.title);
     assert.equal(m.unit, d.unit);
     assert.equal(m.period, d.period);
-    assert.equal(m.direction, d.direction || 'higher-worse', m.key);
+    assert.equal(m.scoreEligible, d.scoreEligible !== false, m.key);
+    assert.equal(m.direction, m.scoreEligible ? d.direction || 'higher-worse' : null, m.key);
     assert.equal(m.notApplicableMeans, d.notApplicableMeans || null, m.key);
     assert.equal(m.sex, d.sex || null, m.key);
     assert.equal(m.sourceUrl, d.sourceUrl || entry.sourceUrl || '', m.key);
@@ -66,8 +66,8 @@ test('every packed value and status matches its layer file', { skip }, () => {
   const n = counties.length;
   const vbuf = fs.readFileSync(path.join(out, 'values.bin'));
   const sbuf = fs.readFileSync(path.join(out, 'status.bin'));
-  assert.equal(vbuf.length, 73 * n * 8);
-  assert.equal(sbuf.length, 73 * n);
+  assert.equal(vbuf.length, packed.measures.length * n * 8);
+  assert.equal(sbuf.length, packed.measures.length * n);
   const values = new Float64Array(vbuf.buffer.slice(vbuf.byteOffset, vbuf.byteOffset + vbuf.length));
   let available = 0, missing = 0;
   for (const m of packed.measures) {
@@ -89,6 +89,6 @@ test('every packed value and status matches its layer file', { skip }, () => {
       }
     });
   }
-  assert.equal(available + missing, 73 * 3107);
-  assert.equal(available, 216131);
+  assert.equal(available + missing, packed.measures.length * n);
+  assert.equal(available, 225447);
 });

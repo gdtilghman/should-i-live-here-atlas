@@ -52,7 +52,7 @@ test('the Python scale statistics match the browser', { skip }, () => {
       datasets++;
     }
   }
-  assert.strictEqual(datasets, 73, `expected 73 datasets, compared ${datasets}`);
+  assert.strictEqual(datasets, 76, `expected 76 datasets, compared ${datasets}`);
 });
 
 test('every county score matches the browser', { skip }, () => {
@@ -89,11 +89,9 @@ test('every county score matches the browser', { skip }, () => {
 
   assert.deepStrictEqual(failures.slice(0, 5), [],
     `${failures.length} records disagree with the browser`);
-  assert.strictEqual(records, 226811, `expected 226,811 records, compared ${records}`);
-  // 103,008 measured records, 2,809 of them healthcare and 3,106 heat, 3,053 air and 54 air unavailable, plus
-  // the 3,497 not-applicable readings that hurricane, coastal flooding and ice
-  // storm declare a best case. Plus 15,535 severe storm records, all measured, and 4,390 crime records.
-  assert.strictEqual(scored, 219628, `expected 219,628 scored records, saw ${scored}`);
+  assert.strictEqual(records, 236132, `expected 236,132 records, compared ${records}`);
+  // Available values and the 3,497 explicitly designated best cases.
+  assert.strictEqual(scored, 228944, `expected 228,944 scaled records, saw ${scored}`);
 });
 
 test('an unavailable record scores null, never zero', { skip }, () => {
@@ -131,13 +129,13 @@ test('an unavailable record scores null, never zero', { skip }, () => {
       }
     }
   }
-  // 290 of these are healthcare not_designated, which is not evidence of
+  // 285 of these are healthcare not_designated, which is not evidence of
   // adequate access and so stays unscored.
   // Plus Lexington city, which NOAA does not publish, the legacy
   // Connecticut counties that BLS and CDC PLACES report as planning regions,
   // and 54 air counties unavailable (49 missing, 5 without population-weighted values).
   // Plus 1,824 crime records in counties under the 80% reporting rule.
-  assert.strictEqual(checked, 7183, `expected 7,183 unscored records, saw ${checked}`);
+  assert.strictEqual(checked, 7188, `expected 7,188 unscored records, saw ${checked}`);
   assert.deepStrictEqual(assumed, { 'hazards:nri-hurricane': 717, 'hazards:nri-coastal-flooding': 2639, 'hazards:nri-ice-storm': 141 },
     'only hurricane, coastal flooding and ice storm may treat not-applicable as a best case');
 });

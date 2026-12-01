@@ -143,6 +143,7 @@ export function loadData({ counties, measures, values, status }) {
         unit: m.unit,
         period: m.period,
         direction: m.direction,
+        scoreEligible: m.scoreEligible !== false,
         available: countAvailable(m),
       });
     }

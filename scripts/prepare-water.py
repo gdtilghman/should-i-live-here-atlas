@@ -14,7 +14,8 @@ import sys
 import unicodedata
 import zipfile
 
-EXPECTED_SHA256 = "a18a20f9091c2e0466c91c83d0bac5651473441642331d09504e447a6e2ac7a4"
+EXPECTED_SHA256 = "4d92d5f46b423742d5fd608257dc63ef666a832d9211199c28434cd8f41dccb0"
+SUBMISSION_QUARTER = "2026Q3"
 ZIP_NAME = "SDWA_latest_downloads.zip"
 ZIP_URL = "https://echo.epa.gov/files/echodownloads/SDWA_latest_downloads.zip"
 
@@ -374,7 +375,7 @@ def build_json(records, acquired_at):
     max_val = max(values) if values else None
 
     return {
-        "source": "EPA ECHO Safe Drinking Water Act data download (SDWIS), files dated July 9, 2026 (2026Q2)",
+        "source": f"EPA ECHO Safe Drinking Water Act data download (SDWIS), files dated October 13, 2026 ({SUBMISSION_QUARTER})",
         "sourceUrl": "https://echo.epa.gov",
         "datasetUrl": "https://echo.epa.gov/tools/data-downloads/sdwa-download-summary",
         "license": "U.S. Government work (public domain); cite EPA ECHO/SDWIS",
@@ -387,7 +388,7 @@ def build_json(records, acquired_at):
                 "retrievedAt": acquired_at,
             }
         ],
-        "citation": "U.S. Environmental Protection Agency, Enforcement and Compliance History Online (ECHO), SDWA data download, accessed September 29, 2026.",
+        "citation": f"U.S. Environmental Protection Agency, Enforcement and Compliance History Online (ECHO), SDWA data download, {SUBMISSION_QUARTER}.",
         "note": "This value is the share of people on community water systems. Their system had at least one health-based Safe Drinking Water Act violation in 2023–2025. One large system can decide a county's value. One violation of any length counts. Private wells are not covered. Interpretations here are not EPA's.",
         "datasets": [
             {
@@ -399,6 +400,9 @@ def build_json(records, acquired_at):
                 "sourceUrl": "https://echo.epa.gov",
                 "datasetUrl": "https://echo.epa.gov/tools/data-downloads/sdwa-download-summary",
                 "receivedAt": acquired_at,
+                "release": SUBMISSION_QUARTER,
+                "sourceFiles": [{"url": ZIP_URL, "sha256": EXPECTED_SHA256}],
+                "citation": f"U.S. Environmental Protection Agency, ECHO SDWA data download, {SUBMISSION_QUARTER}.",
                 "note": "This value is the share of people on community water systems in the county. Their system had a health-based violation in 2023–2025. A violation can be a contaminant level, a treatment technique or a disinfectant limit. County details show the number of people and the number of systems.",
                 "direction": "higher-worse",
                 "category": "water",
@@ -482,6 +486,11 @@ def main(argv=None):
         check_columns(zf, pub_member, PUB_REQUIRED)
         check_columns(zf, geo_member, GEO_REQUIRED)
         check_columns(zf, viol_member, VIOL_REQUIRED)
+        for member in (pub_member, geo_member, viol_member):
+            with zf.open(member) as raw:
+                first = next(csv.DictReader(io.TextIOWrapper(raw, encoding="utf-8-sig")), {})
+            if first.get("SUBMISSIONYEARQUARTER") != SUBMISSION_QUARTER:
+                raise SystemExit(f"Unexpected submission quarter in {member}")
 
         active_systems = process_pub(zf, pub_member)
         county_systems = process_geo(

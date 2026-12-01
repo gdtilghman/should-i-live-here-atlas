@@ -557,6 +557,7 @@
     const choices = new Map();
     ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
       (app.data[family]?.datasets || []).forEach(dataset => {
+        if (dataset.scoreEligible === false) return;
         const key = selectedDatasetKey(family, dataset);
         const sourceUrl = sourceUrlForFamilyDataset(family, app.data[family], dataset);
         const compositeDataset = family === "cancer"
