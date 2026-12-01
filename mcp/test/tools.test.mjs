@@ -57,7 +57,7 @@ test('get_county returns values with status, never invented', { skip }, async ()
   assert.match(two.error, /More than one county matches/);
   assert.equal(two.choices.length, 2);
   const none = await h.get_county({ county: 'Atlantis, Ohio' });
-  assert.match(none.error, /No county matches "Atlantis, Ohio"/);
+  assert.match(none.error, /No county or planning region matches "Atlantis, Ohio"/);
 });
 
 test('compare_counties sets counties side by side', { skip }, async () => {
@@ -80,7 +80,7 @@ test('rank_counties answers the example query', { skip }, async () => {
   ], count: 5 });
   assert.equal(r.results.length, 5);
   assert.equal(r.measures.length, 5);
-  assert.deepEqual(Object.keys(r.measures[0]).sort(), ['citation', 'direction', 'key', 'label', 'note', 'period', 'sourceUrl', 'unit'].sort());
+  assert.deepEqual(Object.keys(r.measures[0]).sort(), ['citation', 'connecticutGap', 'direction', 'key', 'label', 'note', 'period', 'sourceUrl', 'unit'].sort());
   assert.ok(r.cautions.includes(CAUTIONS.proxy));
   assert.equal(r.scoreNote, 'concernScore runs from 0 to 100. Lower means less of what you asked to avoid. Rank 1 has the lowest score. sharedBy counts the compared counties with exactly the same score.');
   const bad = await h.rank_counties({ measures: [{ key: 'schools:best' }] });
@@ -93,4 +93,41 @@ test('request_measure counts a missing layer', { skip }, async () => {
   assert.deepEqual(r, { recorded: true, measure: 'school quality' });
   assert.deepEqual(logged, ['school quality']);
   assert.match((await h.request_measure({ measure: '   ' })).error, /Name the measure/);
+});
+
+test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, async () => {
+  const { h } = handlers();
+  const region = await h.get_county({ county: 'Capitol, CT' });
+  assert.equal(region.county.name, 'Capitol Planning Region');
+  assert.equal(region.county.fips, '09110');
+  assert.equal(region.county.population, 969029);
+  assert.equal(region.values.length, 76);
+  const measures = new Map(region.values.map(row => [row.key, row]));
+  assert.equal(measures.get('employment:unemployment-rate').value, 4.1);
+  assert.equal(measures.get('cancer:001').value, null);
+  assert.match(measures.get('cancer:001').reason, /former counties/);
+
+  for (const county of ['Fairfield County, Connecticut', '09001']) {
+    const retired = await h.get_county({ county });
+    assert.equal(retired.code, 'retired_geography');
+    assert.deepEqual(retired.choices.map(row => row.fips), ['09120', '09140', '09190']);
+  }
+
+  const comparison = await h.compare_counties({
+    counties: ['09110', 'Greater Bridgeport Planning Region, Connecticut'],
+    measures: ['community:owner-cost-burden', 'traffic:deaths-2019-2023'],
+  });
+  assert.equal(comparison.rows[0].values[0].status, 'available');
+  assert.match(comparison.rows[1].values[1].reason, /crash locations/);
+
+  const ranked = await h.rank_counties({
+    state: 'CT', measures: [{ key: 'employment:unemployment-rate' }], min_population: 100000,
+  });
+  assert.equal(ranked.total, 8);
+  assert.equal(ranked.compared, 8);
+  assert.equal(ranked.leftOut.population.unknown, 0);
+  const missing = await h.rank_counties({state: 'CT', measures: [{ key: 'cancer:001' }]});
+  assert.equal(missing.total, 9);
+  assert.equal(missing.leftOut.missing, 9);
+  assert.match(missing.measures[0].connecticutGap, /former counties/);
 });

@@ -43,7 +43,7 @@ test('one measure ranks like a plain sort of the layer file', { skip }, () => {
   assert.deepEqual(r.results.map(x => x.fips), sorted.slice(0, 25));
   assert.equal(r.results[0].rank, 1);
   assert.equal(r.compared, sorted.length);
-  assert.equal(r.total, 3107);
+  assert.equal(r.total, 3108);
   assert.equal(r.results[0].values['broadband:without-100-20'].value, ref.records[sorted[0]].value);
 });
 
@@ -72,7 +72,7 @@ test('the example recipe matches composite.js exactly', { skip }, () => {
   assert.deepEqual(r.cautions, [
     CAUTIONS.county,
     CAUTIONS.missing,
-    'The FBI advises against ranking places with these data. Crime data cover 2,195 of 3,107 counties.',
+    'The FBI advises against ranking places with these data. Crime data cover 2,188 of 3,108 counties.',
     CAUTIONS.proxy,
     CAUTIONS.small,
     CAUTIONS.site,
@@ -109,8 +109,8 @@ test('percentile is national: the percent of available counties with a lower val
 
 test('missing values never rank', { skip }, () => {
   const r = rankCounties(db, { measures: [{ key: 'crime:violent-crime' }], count: 25 });
-  assert.equal(r.compared, 2195);
-  assert.equal(r.leftOut.missing, 3107 - 2195);
+  assert.equal(r.compared, 2188);
+  assert.equal(r.leftOut.missing, 3108 - 2188);
   for (const row of r.results) assert.equal(db.value('crime:violent-crime', row.fips).status, 'available');
 });
 
@@ -152,7 +152,7 @@ test('min_population leaves out small and unknown counties before ranking', { sk
   assert.deepEqual(r.leftOut.population, {
     min: 50000,
     below: counties.filter(c => c.population !== null && c.population < 50000).length,
-    unknown: 8,
+    unknown: 0,
   });
   assert.ok(r.cautions.includes(CAUTIONS.population));
   assert.ok(!r.cautions.includes(CAUTIONS.small));

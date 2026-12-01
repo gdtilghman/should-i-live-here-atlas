@@ -19,6 +19,7 @@ const COUNTY_SUFFIXES = [
   ' census area',
   ' city and borough',
   ' municipality',
+  ' planning region',
 ];
 
 const SYNONYM_GROUPS = [
@@ -157,7 +158,8 @@ export function loadData({ counties, measures, values, status }) {
     const pos = m.index * countyCount + countyIndex;
     const code = statusArr[pos];
     if (code === 0) return { status: 'available', value: valuesArr[pos] };
-    return { status: statusCodes[code], value: null };
+    const reason = fips.startsWith('09') ? m.connecticutReasons?.[fips] || m.connecticutGap : null;
+    return { status: statusCodes[code], value: null, ...(reason ? { reason } : {}) };
   }
 
   function dataset(key) {
@@ -229,6 +231,21 @@ export function loadData({ counties, measures, values, status }) {
     }
     matches.sort((a, b) => (a.fips < b.fips ? -1 : a.fips > b.fips ? 1 : 0));
     return matches;
+  }
+
+  function retiredCounty(query) {
+    if (typeof query !== 'string' || !measures.retiredConnecticut) return null;
+    const retired = measures.retiredConnecticut;
+    const trimmed = query.trim();
+    let record = Object.hasOwn(retired, trimmed) ? retired[trimmed] : null;
+    if (!record) {
+      const comma = trimmed.lastIndexOf(',');
+      if (comma < 0 || stateFips(trimmed.slice(comma + 1)) !== '09') return null;
+      const name = normalizeName(trimmed.slice(0, comma)).replace(/ county$/, '');
+      record = Object.values(retired).find(row => normalizeName(row.name).replace(/ county$/, '') === name);
+    }
+    if (!record) return null;
+    return { name: record.name, choices: record.regions.flatMap(findCounties) };
   }
 
   function findMeasures(terms) {
@@ -313,6 +330,7 @@ export function loadData({ counties, measures, values, status }) {
     value,
     dataset,
     findCounties,
+    retiredCounty,
     stateFips,
     findMeasures,
     percentile,

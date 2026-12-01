@@ -32,14 +32,15 @@ function runtimeFiles() {
     'dist/app.js',
     'dist/composite.js',
     'dist/geometry-decode.js',
-    'dist/data/counties.qd.json',
-    'dist/data/layers/manifest.json',
+    'dist/data/atlas-ct-2023/counties.qd.json',
+    'dist/data/atlas-ct-2023/counties.geojson',
+    'dist/data/atlas-ct-2023/layers/manifest.json',
   ];
   const manifestPath = path.join(root, 'dist', 'data', 'layers', 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   for (const family of Object.values(manifest.families)) {
     for (const listing of family.datasets) {
-      needed.push(`dist/data/layers/${listing.file}`);
+      needed.push(`dist/data/atlas-ct-2023/layers/${listing.file}`);
     }
   }
   return needed;
@@ -73,6 +74,6 @@ test('the page loads the geometry decoder', { skip }, () => {
   // Without this tag the app silently falls back to the 1,044 KB GeoJSON,
   // which still works and so would not fail any other test here.
   const html = fs.readFileSync(path.join(root, 'dist', 'index.html'), 'utf8');
-  assert.match(html, /<script src="\.\/geometry-decode\.js"/,
+  assert.match(html, /<script src="\.\/geometry-decode\.js(?:\?[^"]+)?"/,
     'index.html does not load geometry-decode.js, so the encoded geometry is unused');
 });

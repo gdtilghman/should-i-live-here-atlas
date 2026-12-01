@@ -24,7 +24,15 @@ function resolveCounty(db, text) {
   const matches = db.findCounties(text);
 
   if (matches.length === 0) {
-    return { error: `No county matches "${text}". Use a 5-digit FIPS code or "Name, State".` };
+    const retired = db.retiredCounty(text);
+    if (retired) {
+      return {
+        error: `"${text}" refers to a former Connecticut county. Choose an overlapping planning region.`,
+        code: 'retired_geography',
+        choices: retired.choices.map(c => ({ fips: c.fips, name: c.name, state: c.stateName })),
+      };
+    }
+    return { error: `No county or planning region matches "${text}". Use a 5-digit FIPS code or "Name, State".` };
   }
 
   if (matches.length > 1) {
@@ -88,6 +96,7 @@ async function getCounty(db, args) {
       unit: measure.unit,
       period: measure.period,
       status: v.status,
+      ...(v.reason ? { reason: v.reason } : {}),
       percentile: db.percentile(key, county.fips),
     };
   });
@@ -129,7 +138,7 @@ async function compareCounties(db, args) {
     // a leading zero first and lose the county order.
     const values = resolved.map(county => {
       const v = db.value(key, county.fips);
-      return { fips: county.fips, value: v.value, status: v.status, percentile: db.percentile(key, county.fips) };
+      return { fips: county.fips, ...v, percentile: db.percentile(key, county.fips) };
     });
 
     return {
@@ -167,6 +176,7 @@ async function rank(db, args) {
       sourceUrl: measure.sourceUrl,
       citation: measure.citation,
       note: measure.note || measure.familyNote,
+      ...(measure.connecticutGap ? { connecticutGap: measure.connecticutGap } : {}),
     };
   });
 

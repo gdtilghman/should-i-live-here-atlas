@@ -218,6 +218,7 @@ select {
 
 .map-stage { position: relative; z-index: 1; min-width: 0; display: flex; flex-direction: column; }
 .map-heading-row { z-index: 3; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.geography-note { margin: .35rem 0 .65rem; font-size: var(--t-body); max-width: 44rem; line-height: 1.4; }
 .coverage-pill {
   min-height: 30px;
   display: inline-flex;
@@ -491,6 +492,7 @@ body[data-theme="night"] { --focus: #78bfff; background: #07111f; color: #f5f8fc
 [data-theme="night"] .map-frame { margin-top: .75rem; }
 [data-theme="night"] .legend-block { position: relative; width: 100%; max-width: none; margin-top: .15rem; padding: .9rem 0 0; border: 0; border-top: 1px solid rgba(164,196,225,.18); border-radius: 0; background: transparent; backdrop-filter: none; }
 [data-theme="night"] .county-shape { stroke: rgba(221,236,247,.38); stroke-width: .35px; }
+[data-theme="night"] .focus-layer .county-shape[data-fips^="09"] { stroke: #a4b6c9; stroke-width: .95px; }
 [data-theme="night"] .context-layer.is-dimmed { opacity: .16; }
 [data-theme="night"] .missing-base { fill: #23384a; }
 [data-theme="night"] { --not-designated: #4f7a63; }
@@ -879,6 +881,7 @@ html[data-skin="weather"] .places-related { color: #1f6f4f; }
 html[data-skin="weather"] .map-heading-row h2 { color: var(--wx-ink); font-size: clamp(1.8rem, 3vw, 3rem); line-height: .95; }
 html[data-skin="weather"] .coverage-pill { border: 1.5px solid var(--wx-ink); background: var(--wx-paper); color: var(--wx-ink); }
 html[data-skin="weather"] .county-shape { stroke: rgba(255,255,255,.55); stroke-width: .3px; }
+html[data-skin="weather"] .focus-layer .county-shape[data-fips^="09"] { stroke: #526880; stroke-width: .95px; }
 html[data-skin="weather"] .county-shape:hover, html[data-skin="weather"] .county-shape.is-selected { stroke: var(--wx-ink) !important; stroke-width: 2.4px !important; }
 html[data-skin="weather"] .county-shape.has-extreme-component { stroke: #6d28d9 !important; }
 html[data-skin="weather"] .county-shape.has-extreme-component.is-selected,
@@ -895,6 +898,7 @@ html[data-skin="weather"] .fact-panel {
   box-shadow: 8px 8px 0 var(--wx-ink); backdrop-filter: none;
 }
 html[data-skin="weather"] .fact-value { font-size: clamp(2.8rem, 5vw, 4.8rem); line-height: .9; }
+html[data-skin="weather"] .fact-value--status { font-size: clamp(1.6rem, 3vw, 2rem); line-height: 1.08; }
 html[data-skin="weather"] .fact-grid div, html[data-skin="weather"] .source-line { border-color: var(--wx-line); }
 html[data-skin="weather"] .status-note { border-color: var(--wx-ink); background: #fff7d1; }
 html[data-skin="weather"] .component-list li { border-color: var(--wx-line); background: #f4f7fa; }

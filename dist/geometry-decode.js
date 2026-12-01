@@ -62,7 +62,11 @@
         geometry: { type: item.t, coordinates: decodeCoords(item.c, depth, sx, sy, tx, ty) }
       };
     }
-    return { type: "FeatureCollection", features: features };
+    var result = { type: "FeatureCollection", features: features };
+    ["source", "sourceUrl", "geographyVersion"].forEach(function (key) {
+      if (typeof doc[key] === "string") result[key] = doc[key];
+    });
+    return result;
   }
 
   return { decode: decode };

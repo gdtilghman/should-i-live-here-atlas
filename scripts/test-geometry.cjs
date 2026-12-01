@@ -9,8 +9,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const encodedPath = path.join(root, 'dist', 'data', 'counties.qd.json');
-const sourcePath = path.join(root, 'dist', 'data', 'counties.geojson');
+const encodedPath = path.join(root, 'dist', 'data', 'atlas-ct-2023', 'counties.qd.json');
+const sourcePath = path.join(root, 'dist', 'data', 'atlas-ct-2023', 'counties.geojson');
 const { decode } = require(path.join(root, 'dist', 'geometry-decode.js'));
 
 const available = fs.existsSync(encodedPath);
@@ -29,7 +29,7 @@ test('the decoder reproduces every county coordinate', { skip }, () => {
 
   assert.strictEqual(restored.features.length, source.features.length,
     'feature count changed');
-  assert.strictEqual(restored.features.length, 3107, 'expected 3107 counties');
+  assert.strictEqual(restored.features.length, 3108, 'expected 3108 counties');
 
   // One grid cell is the most any point may move. Anything larger means the
   // decoder disagrees with the encoder rather than merely quantising.
