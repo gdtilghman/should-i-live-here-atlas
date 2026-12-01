@@ -250,7 +250,7 @@
           Object.assign(entry,{toggle,type,status:stat,fuel,related}); entries.push(entry);
           const changed = () => { dirtyList = true; details.hidden = true; refresh(); };
           type.onchange = changed; stat.onchange = changed; if (fuel) fuel.onchange = changed;
-          toggle.onchange = async () => {
+          const changeVisibility = async () => {
             if (toggle.checked && !entry.data) {
               toggle.disabled = true; loadStatus.textContent = 'Loading locations…';
               try {
@@ -285,6 +285,25 @@
             }
             changed();
           };
+          toggle.onchange = changeVisibility;
+          const shortcut = adapter.releaseShortcuts?.querySelector(`[data-place="${spec.id}"]`);
+          if (shortcut) {
+            shortcut.disabled = false;
+            shortcut.addEventListener('click', async () => {
+              box.open = true;
+              adapter.focusShortcut(summary);
+              if (toggle.disabled) return;
+              if (!toggle.checked) {
+                toggle.checked = true;
+                await changeVisibility();
+              }
+              const status = shortcut.dataset.placeStatus;
+              if (toggle.checked && status && Array.from(stat.options).some(option => option.value === status)) {
+                stat.value = status;
+                changed();
+              }
+            });
+          }
         }
       } catch (_) { catalogUI.textContent = 'Place catalog could not load. Personal pins and heatmaps still work; reload to retry.'; }
       dirtyList = true; refresh();
