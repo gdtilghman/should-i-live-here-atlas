@@ -34,6 +34,10 @@ them.
 
 ## Checks (atlas has 3,107 counties)
 
+These checks describe the original county snapshot. The active Atlas
+rebuilds Connecticut traffic rates for all nine planning regions.
+[Planning-region reconciliation](connecticut-gap-audit.md#traffic-deaths)
+
 - Deaths by year, all states: 2019 36,355; 2020 39,007; 2021 43,230; 2022
   42,721; 2023 41,025.
 - Deaths with an unknown county (codes 997, 998, 999, and code 000 "not

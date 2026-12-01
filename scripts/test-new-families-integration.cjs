@@ -54,7 +54,7 @@ test('app.js contains required caveat strings', () => {
 
   assert.ok(app.includes('National ranks from a USDA Forest Service model. The value is a rank from 0 to 100. It is not a probability of fire or a loss amount.'));
   assert.ok(app.includes('Share of people on community water systems whose system had a health-based violation in 2023–2025. One large system can decide a county, and private wells are not covered.'));
-  assert.ok(app.includes("Deaths in crashes on the county's roads per 100,000 residents, 2019–2023. It includes people passing through, so it is not a resident's own risk."));
+  assert.ok(app.includes("Deaths in road crashes in the selected area per 100,000 residents a year, 2019–2023. This includes people passing through, so it is not a resident's own risk."));
 });
 
 test('shard files exist and have 3107 records', () => {

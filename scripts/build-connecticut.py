@@ -40,16 +40,13 @@ SOURCES = {
 }
 GAPS = {
     "cancer": "The pinned NCI/CDC cancer release uses Connecticut’s former counties. Rates and trends need published planning-region data or age-specific counts that support the same calculations.",
-    "disasters": "The 2000–2025 declaration history uses older county designations. Consistent planning-region history requires an audit of the individual FEMA designations.",
     "broadband": "The pinned FCC source reports Connecticut’s former counties. A planning-region estimate needs the same service definition and resident counts.",
     "air": "The pinned CDC source reports population-weighted values for Connecticut’s former counties. Planning-region values need equivalent tract or grid estimates and population weights.",
     "water": "The pinned water data cannot assign each public water system’s served population to the planning regions.",
-    "traffic": "The published Atlas rate uses deaths grouped by former county. A planning-region rate needs crash locations assigned to the new boundaries.",
-    "climate": "The pinned NOAA series averages temperatures over the former counties. Comparable daily averages need to be recalculated for each planning region.",
     "storms": "The historical storm series counts county reports. Connecticut planning-region counts need an audited rule for reports that cross the new boundaries.",
     "crime": "The pinned FBI agency reports need a verified town-to-region assignment and coverage check under the same rules used for other areas.",
 }
-READY = {"community", "places", "employment", "healthcare", "hazards", "wildfire"}
+READY = {"disasters", "community", "places", "employment", "healthcare", "hazards", "wildfire", "traffic", "climate"}
 GEO_NOTE = "2021 Census counties and county equivalents, with 2023 Census planning regions in Connecticut."
 
 
@@ -263,6 +260,12 @@ def population(source):
     return records
 
 
+def traffic(source, regions, residents):
+    parser = load_script("prepare-connecticut-traffic.py")
+    old_towns = town_fips(source / TOWNS_OLD)
+    return parser["rebuild_traffic"](source / "fars", source / TOWNS_NEW, old_towns, regions, residents)
+
+
 def migration_note(family, note):
     if not note or family not in {"community", "hazards"}:
         return note
@@ -301,13 +304,18 @@ def join_points(directory, regions):
     return audit
 
 
-def migrate_families(regional, baseline, scratch):
+def migrate_families(regional, baseline, scratch, notes):
     shards = load_script("build-shards.py")
     audit = {}
     assert set(regional) == READY and READY | GAPS.keys() == set(shards["FAMILIES"])
     for family in shards["FAMILIES"]:
         payload = read(baseline / f"{family}.json")
         payload["note"] = migration_note(family, payload.get("note"))
+        if family == "traffic":
+            payload["note"] = payload["note"].replace("in the county", "in the county or planning region").replace(
+                "the county's roads", "roads in the area")
+        if family == "climate":
+            payload["note"] = payload["note"].replace("across a county", "across an area").replace("in the county", "in that area")
         expected = {d["id"] for d in payload["datasets"]}
         assert family not in READY or regional[family].keys() == expected
         audit[family] = {}
@@ -324,6 +332,18 @@ def migrate_families(regional, baseline, scratch):
             assert all(bool(row.get("reason")) for row in incoming.values() if row["status"] != "available")
             dataset["records"] = {**{k: v for k, v in original.items() if k not in LEGACY}, **incoming}
             dataset["note"] = migration_note(family, dataset.get("note"))
+            if family == "traffic":
+                dataset["note"] = ("Average annual deaths in crashes on public roads per 100,000 residents. "
+                                   "Details show the death count and population. Connecticut rates use FARS crash "
+                                   "locations and reported towns assigned to 2023 planning regions.")
+                dataset["method"] = dataset["method"].replace("located in the county,", "located in the county or planning region,")
+            if family == "climate":
+                dataset["note"] = (dataset["note"].replace("the county's", "the area's")
+                                   .replace("the county", "the area").replace("a county", "an area")
+                                   .replace("county-average", "area-average")) + notes["climate"]
+                dataset["unit"] = dataset["unit"].replace("a county-average", "an area-average")
+            if family == "disasters":
+                dataset["note"] += notes["disasters"]
             if "geographyVintage" in dataset:
                 dataset["geographyVintage"] = GEO_NOTE
             nums = [r["value"] for r in dataset["records"].values() if r["status"] == "available"]
@@ -331,7 +351,7 @@ def migrate_families(regional, baseline, scratch):
             audit[family][identifier] = dict(sorted(Counter(r["status"] for r in incoming.values()).items()))
         write(scratch / f"{family}.json", payload)
     assert sum(map(len, audit.values())) == 76
-    assert sum(len(audit[key]) for key in READY) == 34
+    assert sum(len(audit[key]) for key in READY) == 55
     return shards, audit
 
 
@@ -344,11 +364,21 @@ def main():
     regions = load_regions(source)
     baseline = read(DATA / "counties.geojson")
     geography = build_geography(baseline, regions)
+    retired = get_legacy(source, baseline)
+    residents = population(source)
+    traffic_records, traffic_audit = traffic(source, regions, residents)
+    climate = load_script("prepare-connecticut-climate.py")
+    climate_records, climate_audit = climate["rebuild_climate"](source / "climate", regions, source / TOWNS_OLD)
+    disasters = load_script("prepare-connecticut-disasters.py")
+    disaster_records, disaster_audit = disasters["rebuild_disasters"](
+        source / "fema-all.csv", read(DATA / "disasters.json"), retired)
     regional = {"community": housing(source), "places": adult_health(source),
                 "employment": labor_force(source, regions), "healthcare": healthcare(source),
-                "hazards": hazards(source), "wildfire": wildfire(source)}
+                "hazards": hazards(source), "wildfire": wildfire(source), "traffic": traffic_records,
+                "climate": climate_records, "disasters": disaster_records}
     scratch = source / "families"
-    shards, audit = migrate_families(regional, DATA, scratch)
+    notes = {"climate": climate["REGION_NOTE"], "disasters": disasters["NOTE"]}
+    shards, audit = migrate_families(regional, DATA, scratch, notes)
     write(scratch / "counties.geojson", geography)
     write(out / "counties.geojson", geography)
     encoding = load_script("build-geometry.py")
@@ -361,9 +391,11 @@ def main():
     write(out / "layers/manifest.json", manifest)
     assert shards["verify"](scratch, out / "layers")
     sidecar = {"version": VERSION, "source": GEO_NOTE, "sourceUrl": SOURCES[TIGER],
-               "population": population(source), "retired": get_legacy(source, baseline),
+               "population": residents, "retired": retired,
                "sources": {name: {"url": url, "sha256": sha(source / name)} for name, url in SOURCES.items()},
-               "coverage": audit, "overlayAttribution": join_points(DATA / "overlays", regions)}
+               "coverage": audit, "trafficReconciliation": traffic_audit, "climateReconciliation": climate_audit,
+               "disasterReconciliation": disaster_audit,
+               "overlayAttribution": join_points(DATA / "overlays", regions)}
     write(out / "connecticut.json", sidecar)
     for family, measures in audit.items():
         print(f"{family}: {len(measures)} measures, {sum(c.get('available', 0) for c in measures.values())} numeric region values")

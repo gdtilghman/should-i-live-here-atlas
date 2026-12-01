@@ -25,9 +25,13 @@ retains that source status and the existing rule for scoring it. The other 42
 measures show an explanation of the geographic gap in the map and MCP. This
 includes all 11 cancer rates and trends, 17 disaster measures, 5 severe-storm
 measures, 3 climate measures, 2 crime measures, and one measure each for
-broadband, air pollution, drinking water, and traffic deaths. For example,
-the cancer source uses former counties. Traffic counts need to be assigned
-from crash locations before the Atlas can publish a planning-region rate.
+broadband, air pollution, drinking water, and traffic deaths.
+
+The follow-up build restores traffic deaths, all three climate measures,
+and historical FEMA declaration counts. It brings coverage to 55 measures
+and 470 available region values. Five FEMA measures have partial coverage.
+The 21 measures with no regional values include the default cancer
+incidence map. [Source audit](connecticut-gap-audit.md)
 
 All 76 active shards have an explicit record for each of the nine regions.
 Tests compare the other 3,099 records in every shard with the previous release.
@@ -45,7 +49,7 @@ town-based former-county lookup, and the point-join totals.
   `tl_2021_09_cousub.zip` and `tl_2023_09_cousub.zip` link the same 169
   towns across vintages for the overlapping-region lookup. [TIGER/Line archive](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)
 - `population.dat`, ACS 2019–2023 B01003. The nine values total 3,598,348.
-  MCP uses these even when a traffic measure is unavailable. [ACS population table](https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData/acsdt5y2023-b01003.dat)
+  The traffic layer and MCP both use these values. [ACS population table](https://www2.census.gov/programs-surveys/acs/summary_file/2023/table-based-SF/data/5YRData/acsdt5y2023-b01003.dat)
 - `acs/`, the same six 2020–2024 public tables used in the December refresh.
   Rent burden uses B25070, owner burden B25091, rent B25064, home value B25077,
   and commute B08013 and B08303. The build uses summary level 050 and the same
@@ -67,9 +71,21 @@ town-based former-county lookup, and the point-join totals.
   [FEMA National Risk Index](https://fema.maps.arcgis.com/home/item.html?id=39485e8035d446a5bff03259508ae355&sublayer=0)
 - `wildfire.xlsx`, the pinned April 2026 USDA workbook. Published national
   percentiles keep their original reference distribution. [USDA source audit](wildfire-source-audit.md)
+- `fars/`, the five pinned 2019–2023 National CSV archives. Download the
+  files named `FARS{year}NationalCSV.zip` or reuse a previous ingestion.
+  [Source files and checks](traffic-source-audit.md)
+- `climate/`, the 360 NOAA daily grid subsets and official county daily
+  minimum-temperature CSVs for the 1991–2020 benchmark. Fetch them once
+  with `python scripts/prepare-connecticut-climate.py`. For a custom input
+  directory, pass its `climate/` subdirectory to the fetcher’s `--source`.
+  [NOAA source and validation](connecticut-gap-audit.md#climate)
+- `fema-all.csv`, the same OpenFEMA major-disaster export as the national
+  layer. Its SHA-256 must match the national source metadata. The build
+  uses the same 169-town crosswalk to reconcile historical county
+  designations. [FEMA source and validation](connecticut-gap-audit.md#major-disaster-declarations)
 
-Install `pyshp`, `shapely` 2.2 or later with GEOS coverage simplification,
-and `openpyxl` in the build environment. Run:
+Install `numpy`, `pyshp`, `shapely` 2.2 or later with GEOS coverage
+simplification, and `openpyxl` in the build environment. Run:
 
 ```sh
 python scripts/build-connecticut.py --source work/connecticut

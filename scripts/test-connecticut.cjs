@@ -77,7 +77,70 @@ test('all 76 active measures match non-Connecticut records and account for all n
     }
   }
   assert.equal(count, 76);
-  assert.equal(measuresWithRegionData, 34);
-  assert.equal(regionValues, 305);
-  assert.deepEqual(order(coveredFamilies), ['community', 'employment', 'hazards', 'healthcare', 'places', 'wildfire']);
+  assert.equal(measuresWithRegionData, 55);
+  assert.equal(regionValues, 470);
+  assert.deepEqual(order(coveredFamilies), ['climate', 'community', 'disasters', 'employment', 'hazards', 'healthcare', 'places', 'traffic', 'wildfire']);
+});
+
+test('regional traffic rates preserve the FARS fatality totals and ACS denominators', () => {
+  const { records } = read(active + '/layers/traffic-deaths-2019-2023.json');
+  const years = Object.values(migration.trafficReconciliation.years);
+  assert.deepEqual(years.map(row => row.deaths), [249, 299, 303, 366, 308]);
+  assert.equal(years.reduce((sum, row) => sum + row.crashes, 0), 1426);
+  assert.equal(years.reduce((sum, row) => sum + row.deathsByAssignment.coordinates, 0), 1521);
+  assert.equal(years.reduce((sum, row) => sum + (row.deathsByAssignment.municipality_boundary_check ?? 0), 0), 3);
+  assert.equal(years.reduce((sum, row) => sum + (row.deathsByAssignment.municipality_without_coordinates ?? 0), 0), 1);
+  assert.deepEqual(regions.map(id => records[id].deaths), [423, 108, 77, 192, 83, 76, 288, 141, 137]);
+  for (const id of regions) {
+    const { deaths, population, status, value } = records[id];
+    assert.equal(status, 'available', id);
+    assert.equal(population, migration.population[id], id);
+    assert.equal(deaths, years.reduce((sum, row) => sum + row.deathsByRegion[id], 0), id);
+    assert.equal(value, Math.round(deaths / (years.length * population) * 1000000) / 10, id);
+  }
+});
+
+test('regional climate normals cover all 30 years and reproduce the former county benchmarks', () => {
+  const audit = migration.climateReconciliation;
+  assert.equal(audit.months, 360);
+  assert.equal(audit.days, 10958);
+  assert.equal(audit.countyDailyTminComparisons, 8 * audit.days);
+  assert.deepEqual(regions.map(id => audit.gridPoints[id]), [176, 22, 70, 68, 96, 130, 60, 99, 91]);
+  assert.ok(audit.maxCountyDailyTminDeltaCelsius <= 0.01);
+  for (const [measure, examples] of [
+    ['hot-days-95f', [1.1, 0.2]], ['warm-nights-70f', [6.4, 0.5]], ['freezing-days-32f', [111.6, 147.1]],
+  ]) {
+    assert.equal(audit.maxCountyNormalDeltaDaysPerYear[measure], 0);
+    const { records } = read(active + '/layers/climate-' + measure + '.json');
+    assert.deepEqual([records['09120'].value, records['09160'].value], examples);
+  }
+});
+
+test('historical disaster designations distinguish confirmed zeros and partial region coverage', () => {
+  const audit = migration.disasterReconciliation;
+  assert.equal(audit.stateRows, 97);
+  assert.equal(audit.excludedIncidentRows, 12);
+  assert.equal(audit.separateDesignations, 8);
+  assert.equal(Object.keys(audit.countyDesignationsByDisaster).length, 14);
+  const counts = {};
+  const zeroMeasures = [];
+  for (const d of currentManifest.families.disasters.datasets) {
+    const { records } = read(active + '/layers/' + d.file);
+    const partial = order(regions.filter(id => records[id].status === 'unavailable'));
+    assert.deepEqual(partial, order(Object.keys(audit.partiallyDesignatedDisasters[d.id])));
+    counts[d.id] = 9 - partial.length;
+    if (regions.every(id => records[id].value === 0)) zeroMeasures.push(d.id);
+    for (const id of partial) assert.match(records[id].reason, /covered only part/);
+  }
+  assert.equal(zeroMeasures.length, 12);
+  assert.ok(zeroMeasures.includes('hazard-flood'));
+  assert.deepEqual(Object.entries(counts).filter(([, n]) => n < 9), [
+    ['declarations', 2], ['hazard-hurricane', 4], ['hazard-severe-storm', 2],
+    ['hazard-snowstorm', 6], ['hazard-tornado', 7],
+  ]);
+  const { records } = read(active + '/layers/disasters-declarations.json');
+  assert.equal(records['09120'].value, 11);
+  assert.equal(records['09170'].value, 12);
+  assert.equal(records['09110'].value, null);
+  assert.deepEqual(audit.partiallyDesignatedDisasters.declarations['09110'], ['1700', '4087', '4213']);
 });
