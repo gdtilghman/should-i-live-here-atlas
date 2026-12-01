@@ -1,15 +1,19 @@
 """Validate county data contracts used by single and combined maps."""
+import argparse
 import json
 import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-geo = json.loads((ROOT / 'dist/data/counties.geojson').read_text(encoding='utf-8'))
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--data', type=Path, default=ROOT / 'dist/data')
+data = parser.parse_args().data
+geo = json.loads((data / 'counties.geojson').read_text(encoding='utf-8'))
 ids = [f['properties']['fips'] for f in geo['features']]
-assert len(ids) == len(set(ids)) == 3107
+assert len(ids) == len(set(ids)) == (3108 if geo.get('geographyVersion') == 'ct-2023' else 3107)
 report = {}
 for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime'):
-    file = ROOT / f'dist/data/{family}.json'
+    file = data / f'{family}.json'
     if not file.exists():
         report[family] = {'present': False}
         continue

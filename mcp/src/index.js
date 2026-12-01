@@ -24,7 +24,7 @@ const measureInput = z.object({
 
 const TOOLS = {
   list_measures: {
-    description: 'List the county measures in the Should I Live Here? atlas: key, label, unit, period, direction, and how many of the 3,107 counties have a value. Optional text filter.',
+    description: 'List the Atlas measures: key, label, unit, period, direction, and how many of the 3,108 areas have a value. Optional text filter.',
     inputSchema: z.object({ filter: z.string().max(60).optional() }),
   },
   find_measure: {
@@ -32,11 +32,11 @@ const TOOLS = {
     inputSchema: z.object({ terms: z.array(z.string().max(60)).min(1).max(10) }),
   },
   get_county: {
-    description: 'All atlas values for one county, by 5-digit FIPS or "Name, State" (state name or postal code). Missing values stay null with their status.',
+    description: 'Atlas values for one county or Connecticut planning region, by 5-digit FIPS or "Name, State". Missing values stay null with their status and a reason for Connecticut gaps.',
     inputSchema: z.object({ county: z.string().max(80) }),
   },
   compare_counties: {
-    description: 'Compare 2 to 10 counties side by side on chosen measures.',
+    description: 'Compare 2 to 10 counties or planning regions on chosen measures.',
     inputSchema: z.object({ counties: z.array(z.string().max(80)).min(2).max(10), measures: z.array(z.string().max(80)).min(1).max(10) }),
   },
   rank_counties: {
@@ -65,7 +65,7 @@ function missingLogger(env, request, ctx) {
 
 function createServer(env, request, ctx) {
   const server = new McpServer({ name: 'should-i-live-here', version: '0.1.0' },
-    { instructions: `County data for the 3,107 counties of the lower 48 states, from public federal sources. County level only. Always pass on the cautions in each answer, and link to ${SITE} so people can check the values.` });
+    { instructions: `Public federal data for 3,108 county-equivalent areas in the lower 48, including Connecticut’s nine planning regions. Relay missing-data reasons and cautions. Link to ${SITE} so people can check the values.` });
   const handlers = createHandlers(db, { logMissing: missingLogger(env, request, ctx) });
   for (const [name, config] of Object.entries(TOOLS)) {
     server.registerTool(name, { ...config, annotations: READ_ONLY }, async args => {

@@ -21,13 +21,13 @@ export function packedInput() {
   };
 }
 
-const manifest = () => JSON.parse(fs.readFileSync(path.join(root, 'dist', 'data', 'layers', 'manifest.json'), 'utf8'));
+const manifest = () => JSON.parse(fs.readFileSync(path.join(root, 'dist', 'data', 'atlas-ct-2023', 'layers', 'manifest.json'), 'utf8'));
 
 // The layer file for a key such as "crime:violent-crime", as the site loads it.
 export function layer(key) {
   const [family, id] = key.split(':');
   const d = manifest().families[family].datasets.find(x => x.id === id);
-  const data = JSON.parse(fs.readFileSync(path.join(root, 'dist', 'data', 'layers', d.file), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'dist', 'data', 'atlas-ct-2023', 'layers', d.file), 'utf8'));
   return { ...data, direction: data.direction || 'higher-worse' };
 }
 

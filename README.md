@@ -1,7 +1,7 @@
 <h1 align="center">Should I Live Here?</h1>
 
 <p align="center">
-  A free map of public federal data for the 3,107 counties of the lower 48 states.
+  A free map of public federal data for the 3,108 county-equivalent areas in the lower 48 states.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ It shows public federal data on a county map. You can compare health, hazards,
 housing, jobs, internet access, air, water and road safety. You can also weight
 the measures that matter to you and see a combined score.
 
-The atlas covers 3,107 counties in the lower 48 states. Alaska, Hawaii and
+The atlas covers 3,108 counties and county equivalents in the lower 48 states, including Connecticut’s nine planning regions. Alaska, Hawaii and
 the territories are not included. The atlas works at county level only. It has
 no ZIP-code or neighborhood data. It has no accounts or ads.
 
@@ -171,8 +171,9 @@ The December refresh also updated FEMA disaster declarations and HRSA primary
 care shortages. See the [December data audit](docs/december-2026-source-audit.md)
 for the full list of changes and source dates.
 
-County boundaries come from the US Census Bureau TIGER/Line 2021 county file,
-simplified with Mapshaper.
+Boundaries outside Connecticut use the Census TIGER/Line 2021 county file.
+Connecticut uses the nine 2023 TIGER/Line planning regions. See the
+[Connecticut audit](docs/connecticut-planning-regions.md) for coverage and methods.
 
 ### Related Places
 
@@ -240,9 +241,8 @@ as well as this project.
   place causes an outcome.
 - **Missing is not zero.** Suppressed, excluded or unavailable values stay
   empty. The app shows them apart from a true zero.
-- **Some counties have gaps.** For example, eight legacy Connecticut counties
-  have no value in several layers, because the sources now report Connecticut
-  planning regions.
+- **Some areas have gaps.** Connecticut has planning-region data in 34 of
+  the 76 measures. The 42 other layers explain the gap when you focus on Connecticut.
 - **Some sources warn against ranking.** The CDC advises against ranking
   counties with PLACES data. My priorities lets you choose your own inputs;
   read the cautions in the app before you compare.
@@ -280,11 +280,12 @@ python scripts/prepare-heat.py --fetch
 python scripts/prepare-tri.py
 ```
 
-Then rebuild the files that the app loads:
+Then rebuild the active region-versioned files and their matching MCP data.
+The Connecticut audit lists the input files required by this build.
 
 ```sh
-python scripts/build-shards.py
-python scripts/build-geometry.py
+python scripts/build-connecticut.py --source work/connecticut
+python scripts/build-mcp-data.py
 ```
 
 Each source audit in `docs/` gives the download location, file checks and the

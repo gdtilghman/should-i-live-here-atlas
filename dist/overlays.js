@@ -36,10 +36,11 @@
     let renderRevision = 0, lastRenderKey = null, renderedView = null;
     let frame = 0, transitioning = false, visible = [], pageSize = 30, selection = null;
     const projectedCache = new Map();
+    const pinCoverage = new WeakMap();
     let dirtyList = true, previousScope = null, previousFamily = null;
     try {
       const raw = localStorage.getItem(STORAGE);
-      pins = spatial.normalizeCustomPins(raw ? JSON.parse(raw) : []).filter(pin => adapter.contains([pin.longitude,pin.latitude], ''));
+      pins = spatial.normalizeCustomPins(raw ? JSON.parse(raw) : []);
       if (raw && pins.length === 0 && raw !== '[]') modeText.textContent = 'Saved pins could not be read. Existing browser storage has not been overwritten.';
     } catch (_) { modeText.textContent = 'Saved pins could not be read. You can use pins for this visit; saving may be unavailable.'; }
     const tell = text => { modeText.textContent = text; };
@@ -65,8 +66,13 @@
         }
       }
       if (pinToggle.checked) for (const pin of pins) {
-        const p = customRecord(pin);
-        if (!scope || adapter.contains([p.longitude, p.latitude], scope)) result.push(p);
+        const coords = [pin.longitude, pin.latitude];
+        if (scope) {
+          if (adapter.contains(coords, scope)) result.push(customRecord(pin));
+        } else {
+          if (!pinCoverage.has(pin)) pinCoverage.set(pin, adapter.contains(coords, ''));
+          if (pinCoverage.get(pin)) result.push(customRecord(pin));
+        }
       }
       return result;
     }

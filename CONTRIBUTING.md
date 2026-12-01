@@ -14,7 +14,7 @@ Thank you for your help. This page tells you how changes get into the atlas.
 ## What fits
 
 - Public federal data only. Check the reuse terms of each source first.
-- County level only, for the 3,107 counties of the lower 48 states.
+- County and county-equivalent level only, for 3,108 areas in the lower 48 states.
 - Keep missing values apart from zero. A county without data shows
   "unavailable", never a low value.
 - Add a source audit in `docs/` for each new layer.

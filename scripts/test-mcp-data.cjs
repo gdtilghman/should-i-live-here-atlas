@@ -15,24 +15,26 @@ const STATUS = ['available', 'suppressed', 'unavailable', 'not-applicable', 'pol
 
 test('counties match the map file, in FIPS order', { skip }, () => {
   const counties = JSON.parse(fs.readFileSync(path.join(out, 'counties.json'), 'utf8'));
-  const geo = read('dist/data/counties.qd.json');
-  const traffic = read('dist/data/layers/traffic-deaths-2019-2023.json').records;
-  const pop = fips => Number.isFinite(traffic[fips]?.population) ? traffic[fips].population : null;
+  const geo = read('dist/data/atlas-ct-2023/counties.qd.json');
+  const traffic = read('dist/data/atlas-ct-2023/layers/traffic-deaths-2019-2023.json').records;
+  const regions = read('dist/data/atlas-ct-2023/connecticut.json');
+  const pop = fips => regions.population[fips] ?? ( Number.isFinite(traffic[fips]?.population) ? traffic[fips].population : null);
   const expected = geo.features.map(f => ({ fips: f.p[0], state: f.p[1], name: f.p[2], stateName: f.p[3], population: pop(f.p[0]) }))
     .sort((a, b) => a.fips < b.fips ? -1 : 1);
-  assert.equal(counties.length, 3107);
+  assert.equal(counties.length, 3108);
   assert.deepEqual(counties, expected);
-  assert.equal(counties.filter(c => c.population === null).length, 8, 'the 8 legacy Connecticut counties');
+  assert.equal(counties.filter(c => c.population === null).length, 0);
   assert.equal(counties.find(c => c.fips === '48377').population, 6043);
 });
 
 test('measures follow the manifest, with no extras', { skip }, () => {
   const packed = JSON.parse(fs.readFileSync(path.join(out, 'measures.json'), 'utf8'));
-  const manifest = read('dist/data/layers/manifest.json');
-  assert.equal(packed.countyCount, 3107);
+  const manifest = read('dist/data/atlas-ct-2023/layers/manifest.json');
+  assert.equal(packed.countyCount, 3108);
   assert.equal(packed.version, manifest.version);
   assert.deepEqual(packed.statusCodes, STATUS);
-  assert.deepEqual(packed.population, { source: 'US Census Bureau American Community Survey, 2019-2023 5-year estimates, table B01003', from: 'traffic:deaths-2019-2023' });
+  assert.deepEqual(packed.population, { source: 'US Census Bureau American Community Survey, 2019-2023 5-year estimates, table B01003', from: 'traffic:deaths-2019-2023',
+    connecticut: read('dist/data/atlas-ct-2023/connecticut.json').sources['population.dat'].url });
   const expected = [];
   for (const [family, entry] of Object.entries(manifest.families))
     for (const d of entry.datasets) expected.push({ family, d, entry });
@@ -62,7 +64,7 @@ test('measures follow the manifest, with no extras', { skip }, () => {
 test('every packed value and status matches its layer file', { skip }, () => {
   const packed = JSON.parse(fs.readFileSync(path.join(out, 'measures.json'), 'utf8'));
   const counties = JSON.parse(fs.readFileSync(path.join(out, 'counties.json'), 'utf8'));
-  const manifest = read('dist/data/layers/manifest.json');
+  const manifest = read('dist/data/atlas-ct-2023/layers/manifest.json');
   const n = counties.length;
   const vbuf = fs.readFileSync(path.join(out, 'values.bin'));
   const sbuf = fs.readFileSync(path.join(out, 'status.bin'));
@@ -72,7 +74,7 @@ test('every packed value and status matches its layer file', { skip }, () => {
   let available = 0, missing = 0;
   for (const m of packed.measures) {
     const file = manifest.families[m.family].datasets.find(d => d.id === m.id).file;
-    const layer = read(`dist/data/layers/${file}`);
+    const layer = read(`dist/data/atlas-ct-2023/layers/${file}`);
     counties.forEach((c, ci) => {
       const r = layer.records[c.fips];
       const i = m.index * n + ci;
@@ -90,5 +92,5 @@ test('every packed value and status matches its layer file', { skip }, () => {
     });
   }
   assert.equal(available + missing, packed.measures.length * n);
-  assert.equal(available, 225447);
+  assert.equal(available, 225562);
 });

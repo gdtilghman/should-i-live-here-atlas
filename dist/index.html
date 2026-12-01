@@ -7,7 +7,7 @@
     <title>Should I Live Here: county data atlas</title>
     <link rel="icon" href="data:,">
     <link rel="preload" href="./vendor/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./style.css?v=ct-2023">
     <script>
       // Weather Desk is the default look. The Night view button switches to the
       // dark Night Observatory. Read the saved choice before first paint.
@@ -38,10 +38,10 @@
     </script>
     <script src="./vendor/d3.min.js" defer></script>
     <script src="./composite.js" defer></script>
-    <script src="./geometry-decode.js" defer></script>
+    <script src="./geometry-decode.js?v=ct-2023" defer></script>
     <script src="./overlay-spatial.js" defer></script>
-    <script src="./overlays.js" defer></script>
-    <script src="./app.js" defer></script>
+    <script src="./overlays.js?v=ct-2023" defer></script>
+    <script src="./app.js?v=ct-2023" defer></script>
     <script src="./terms.js" defer></script>
     <script src="./sources.js" defer></script>
   </head>
@@ -191,6 +191,7 @@
           </div>
           <div class="coverage-pill" id="coverage-pill" aria-live="polite">Loading map…</div>
         </div>
+        <p id="geography-note" class="geography-note" hidden></p>
 
           <div class="map-zoom-controls" id="map-zoom-controls" role="group" aria-label="Map view controls">
             <button type="button" id="zoom-in" aria-label="Zoom in on the national map" disabled>+</button>
@@ -199,7 +200,7 @@
           </div>
         <div class="map-frame" id="map-frame">
           <svg id="county-map" viewBox="0 0 1100 650" preserveAspectRatio="xMidYMin meet" role="img" aria-labelledby="map-title map-desc" aria-describedby="keyboard-hint">
-            <title id="map-title">County color map of the lower 48</title>
+            <title id="map-title">County and planning-region map of the lower 48</title>
             <desc id="map-desc">Drag with a mouse or one finger to pan the map. Pinch with two fingers to zoom. In a state view, tap empty map space to return to the US view. Use the state and county selectors to use the map with a keyboard.</desc>
             <defs>
               <pattern id="missing-pattern" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -333,7 +334,7 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">County</th>
+              <th scope="col" id="area-column">County</th>
               <th scope="col" id="value-column">Value</th>
               <th scope="col" id="ci-column">Likely range (95%)</th>
               <th scope="col">Status</th>

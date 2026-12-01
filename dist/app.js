@@ -32,6 +32,11 @@
     sourceLoadStatus: document.querySelector("#source-load-status"),
     state: document.querySelector("#state-select"),
     county: document.querySelector("#county-select"),
+    countyLabel: document.querySelector('label[for="county-select"]'),
+    geographyNote: document.querySelector("#geography-note"),
+    areaColumn: document.querySelector("#area-column"),
+    tableTitle: document.querySelector("#county-list-title"),
+    tableDescription: document.querySelector("#table-description"),
     keyboardHint: document.querySelector("#keyboard-hint"),
     controls: document.querySelector(".controls-panel"),
     releaseShortcuts: document.querySelector("#release-shortcuts"),
@@ -150,7 +155,10 @@
   // Layer records arrive one dataset at a time. The manifest carries every
   // dataset's metadata, so menus, units, periods and labels work before any
   // records exist. ensureDataset fetches the records the current view needs.
-  const LAYER_PATH = "./data/layers/";
+  const GEOGRAPHY_VERSION = "ct-2023";
+  const ATLAS_PATH = "./data/atlas-ct-2023/";
+  const LAYER_PATH = ATLAS_PATH + "layers/";
+  const RETIRED_CONNECTICUT = /^090(?:01|03|05|07|09|11|13|15)$/;
   const datasetLoads = new Map();
 
   function hasRecords(dataset) {
@@ -540,7 +548,7 @@
   function countyLabel(feature) {
     const { name, stateName } = feature.properties;
     const suffix = stateName === "Louisiana" ? "Parish" : "County";
-    const alreadyQualified = /(county|parish|borough|municipality|census area|city)$/i.test(name);
+    const alreadyQualified = /(county|parish|borough|municipality|census area|city|planning region)$/i.test(name);
     return `${name}${alreadyQualified ? "" : ` ${suffix}`}, ${stateName}`;
   }
 
@@ -947,6 +955,7 @@
       },
       release: choice.dataset.release || collection.release || "",
       geographyVintage: choice.dataset.geographyVintage || collection.geographyVintage || "",
+      geographyVersion: GEOGRAPHY_VERSION,
       sourceFiles
     };
   }
@@ -1078,13 +1087,15 @@
   }
 
   function populateCounties() {
+    const planningRegions = app.stateFips === "09";
+    elements.countyLabel.textContent = planningRegions ? "Planning region" : "County";
     elements.county.replaceChildren();
     if (!app.stateFips) {
       elements.county.append(new Option("Choose a state first", ""));
       elements.county.disabled = true;
       return;
     }
-    elements.county.append(new Option("Select a county", ""));
+    elements.county.append(new Option(planningRegions ? "Select a planning region" : "Select a county", ""));
     const features = [...(app.featuresByState.get(app.stateFips) || [])]
       .sort((a, b) => a.properties.name.localeCompare(b.properties.name));
     features.forEach(feature => elements.county.append(new Option(countyLabel(feature), feature.properties.fips)));
@@ -1850,7 +1861,14 @@
       return;
     }
     const feature = app.featureByFips.get(fips);
-    if (!feature) return;
+    if (!feature) {
+      if (RETIRED_CONNECTICUT.test(fips)) {
+        setState("09", true);
+        elements.county.focus();
+        announce("Connecticut uses planning regions. Choose a region from the picker.");
+      }
+      return;
+    }
     if (feature.properties.state !== app.stateFips) setState(feature.properties.state, true);
     app.countyFips = fips;
     app.lastCountyTrigger = trigger || elements.county;
@@ -2298,11 +2316,14 @@
       return;
     }
     if (!feature || !dataset) {
-      elements.factEyebrow.textContent = "County details";
-      elements.factTitle.textContent = "Select a county";
+      const planningRegions = app.stateFips === "09";
+      elements.factEyebrow.textContent = planningRegions ? "Planning region details" : "County details";
+      elements.factTitle.textContent = planningRegions ? "Select a planning region" : "Select a county";
       const empty = document.createElement("p");
       empty.className = "empty-state";
-      empty.textContent = "Choose a county on the map or from the county picker. The map stays at the state level.";
+      empty.textContent = planningRegions
+        ? "Choose a planning region on the map or from the picker. The map stays at the state level."
+        : "Choose a county on the map or from the county picker. The map stays at the state level.";
       elements.factBody.append(empty);
       return;
     }
@@ -2907,9 +2928,9 @@
     } else if (app.family === "disasters") {
       elements.methodDetail.textContent = `This map counts distinct qualifying federal major-disaster declarations assigned to counties during the shown period. It excludes emergency and fire-management declarations, biological events, statewide-only records, and non-county designations. A declaration is an administrative record. It is not an event severity score, a complete hazard history, an insurance quote, or a forecast. ${scaleMethod}`;
     } else if (app.family === "healthcare") {
-      elements.methodDetail.textContent = `Each county with a score shows the highest priority score among its designated shortage areas. A shortage area can cover the whole county or only part of it. The highest score can come from a part-county area even when a whole-county area exists. Areas proposed for withdrawal are counted separately. They do not count in the score. A county with no shortage area gets no score. This does not prove that access to care is good. Connecticut is unavailable because the source uses 2022 planning regions. This atlas uses the older counties. ${scaleMethod}`;
+      elements.methodDetail.textContent = `Each county with a score shows the highest priority score among its designated shortage areas. A shortage area can cover the whole county or only part of it. The highest score can come from a part-county area even when a whole-county area exists. Areas proposed for withdrawal are counted separately. They do not count in the score. A county with no shortage area gets no score. This does not prove that access to care is good. Connecticut uses planning-region designations. ${scaleMethod}`;
     } else if (app.family === "employment") {
-      elements.methodDetail.textContent = `This map shows the published BLS unemployment rate for each county. The rate is the share of residents who are unemployed and available for work. It uses where people live. It is not seasonally adjusted. The 2025 value is an 11-month average. It excludes October 2025 because of the federal government shutdown. It is not fully comparable with yearly averages for other years. It is not a count of job openings. It is not an estimate of one person's chance of employment. Connecticut is unavailable because the source reports planning regions. This atlas uses older counties. ${scaleMethod}`;
+      elements.methodDetail.textContent = `This map shows the published BLS unemployment rate for each county. The rate is the share of residents who are unemployed and available for work. It uses where people live. It is not seasonally adjusted. The 2025 value is an 11-month average. It excludes October 2025 because of the federal government shutdown. It is not fully comparable with yearly averages for other years. It is not a count of job openings. It is not an estimate of one person's chance of employment. Connecticut uses the planning-region rates. ${scaleMethod}`;
     } else if (app.family === "broadband") {
       elements.methodDetail.textContent = `The value is the share of residents without reported broadband at 100/20 Mbps or faster. It counts wired and fixed wireless service. Satellite does not count. The site calculates the value as 100% minus the share with reported access. The measurement is from June 2024. The FCC released it in 2025. That is not a newer measurement. Advertised access is not measured speed, reliability, price or use. It is not a promise for one address. County details keep the source values. The source gives no resident counts and no likely range. ${scaleMethod}`;
     } else {
@@ -2939,7 +2960,9 @@
   function updateNavigationText() {
     const dataset = activeDataset();
     const state = app.stateFips ? stateName(app.stateFips) : "";
-    elements.kicker.textContent = state ? "State focus · National scale retained" : "National comparison";
+    const planningRegions = app.stateFips === "09";
+    elements.kicker.textContent = planningRegions ? "9 planning regions · National scale retained"
+      : state ? "State focus · National scale retained" : "National comparison";
     elements.heading.textContent = state || "Counties across the lower 48";
     elements.dockLocation.textContent = app.countyFips
       ? countyLabel(app.featureByFips.get(app.countyFips))
@@ -2948,8 +2971,13 @@
     elements.dockRange.textContent = dataset ? activeScaleRangeSummary(dataset) : "—";
     elements.back.disabled = !app.stateFips && !app.countyFips;
     elements.keyboardHint.textContent = app.stateFips
-      ? "Drag the map to pan. You can also use the arrow keys when the map has focus. Pinch with two fingers or scroll over the map to zoom the focused state. Page scrolling still works outside the map. Click a county for details. Tap or click empty map space to return to the US view."
+      ? `Drag the map to pan. You can also use the arrow keys when the map has focus. Pinch with two fingers or scroll over the map to zoom the focused state. Page scrolling still works outside the map. Click a ${planningRegions ? "planning region" : "county"} for details. Tap or click empty map space to return to the US view.`
       : "Drag the map to pan. You can also use the arrow keys when the map has focus. Pinch with two fingers or scroll over the map to zoom. Page scrolling still works outside the map. Click a county to focus its state."
+    if (elements.areaColumn) elements.areaColumn.textContent = planningRegions ? "Planning region" : "County";
+    elements.tableTitle.textContent = planningRegions ? "Planning region values" : "County values";
+    elements.tableDescription.textContent = planningRegions
+      ? "Connecticut's planning regions in alphabetical order."
+      : "Select a state to review its counties in a table. The table is alphabetical and works with screen readers.";
     updateZoomControls();
   }
 
@@ -2958,6 +2986,15 @@
     if (!dataset) return;
     const features = app.stateFips ? (app.featuresByState.get(app.stateFips) || []) : app.geo.features;
     const available = features.filter(feature => isAvailable(activeRecord(feature.properties.fips))).length;
+    if (elements.geographyNote) {
+      const inConnecticut = app.stateFips === "09";
+      const gap = dataset.connecticutGap
+        || (isCompositeView() && !available ? "This comparison needs data for every weighted measure. Some of these measures have no planning-region data." : "");
+      elements.geographyNote.hidden = !inConnecticut || !gap;
+      elements.geographyNote.textContent = inConnecticut && gap
+        ? `${gap} Try Housing & commute, Adult health, or Unemployment for regional data.`
+        : "";
+    }
     if (isCompositeView()) {
       const excluded = features.filter(feature => activeRecord(feature.properties.fips)?.status === "excluded").length;
       elements.coverage.textContent = `${available.toLocaleString()} comparable · ${excluded.toLocaleString()} excluded of ${features.length.toLocaleString()}`;
@@ -3166,12 +3203,12 @@
   async function loadGeometry() {
     if (window.GeometryDecode) {
       try {
-        return window.GeometryDecode.decode(await d3.json("./data/counties.qd.json"));
+        return window.GeometryDecode.decode(await d3.json(ATLAS_PATH + "counties.qd.json"));
       } catch (error) {
         console.warn("Encoded map shapes are unavailable. The map uses the GeoJSON data.", error);
       }
     }
-    return d3.json("./data/counties.geojson");
+    return d3.json(ATLAS_PATH + "counties.geojson");
   }
 
   function updateFamilyOptions() {
@@ -3210,6 +3247,9 @@
       ]);
       if (!geo?.features?.length || !manifest?.families) {
         throw new Error("Data files do not match the expected format.");
+      }
+      if (geo.geographyVersion !== GEOGRAPHY_VERSION || manifest.geographyVersion !== GEOGRAPHY_VERSION) {
+        throw new Error("The map and data versions do not match.");
       }
       app.geo = { ...geo, features: geo.features.map(normalizeForD3) };
       ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
@@ -3262,7 +3302,7 @@
       renderAllText();
       elements.message.hidden = true;
       if (activeRelease) attachMeasureShortcuts(activeRelease);
-      announce(`The map loaded ${app.geo.features.length.toLocaleString()} county boundaries. It shows ${metricTitle(activeDataset())}. ${activeScaleAnnouncement(activeDataset())}`);
+      announce(`The map loaded ${app.geo.features.length.toLocaleString()} county and planning-region boundaries. It shows ${metricTitle(activeDataset())}. ${activeScaleAnnouncement(activeDataset())}`);
     } catch (error) {
       showError(error);
     }

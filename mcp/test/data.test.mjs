@@ -6,8 +6,8 @@ import { packedInput, layer, skip } from './helpers.mjs';
 const db = skip ? null : loadData(packedInput());
 
 test('measures and counties load', { skip }, () => {
-  assert.equal(db.countyCount, 3107);
-  assert.equal(db.counties.length, 3107);
+  assert.equal(db.countyCount, 3108);
+  assert.equal(db.counties.length, 3108);
   assert.equal(db.measures.length, 76);
   assert.equal(db.measure('crime:violent-crime').title, 'Violent crime');
   assert.equal(db.measure('nope:nothing'), null);
@@ -21,7 +21,7 @@ test('listMeasures gives labels, counts and an optional filter', { skip }, () =>
   assert.equal(all.find(m => m.key === 'cancer:001').label, 'All Cancer Sites · Both sexes');
   assert.equal(all.find(m => m.key === 'cancer:001-male').label, 'All Cancer Sites · Male');
   assert.equal(all.find(m => m.key === 'crime:violent-crime').label, 'Violent crime');
-  assert.equal(all.find(m => m.key === 'crime:violent-crime').available, 2195);
+  assert.equal(all.find(m => m.key === 'crime:violent-crime').available, 2188);
   const crime = db.listMeasures('CRIME');
   assert.deepEqual(crime.map(m => m.key), ['crime:violent-crime', 'crime:property-crime']);
   assert.ok(db.listMeasures('rent').some(m => m.key === 'community:median-rent'));
@@ -32,7 +32,7 @@ test('value() returns layer values, and null for anything not available', { skip
   for (const [fips, r] of Object.entries(ref.records)) {
     const v = db.value('crime:violent-crime', fips);
     if (r.status === 'available') assert.deepEqual(v, { status: 'available', value: r.value });
-    else assert.deepEqual(v, { status: r.status, value: null });
+    else assert.deepEqual(v, { status: r.status, value: null, ...(fips.startsWith('09') ? { reason: r.reason } : {}) });
   }
   assert.deepEqual(db.value('crime:violent-crime', '99999'), { status: 'unavailable', value: null });
 });
@@ -43,7 +43,7 @@ test('dataset() is a composite.js dataset with the same records', { skip }, () =
   assert.equal(d.title, ref.title);
   assert.equal(d.direction, 'higher-worse');
   assert.equal(d.notApplicableMeans, 'best-case');
-  assert.equal(Object.keys(d.records).length, 3107);
+  assert.equal(Object.keys(d.records).length, 3108);
   for (const [fips, r] of Object.entries(ref.records)) {
     const got = d.records[fips];
     if (r.status === 'available') assert.deepEqual(got, { status: 'available', value: r.value });

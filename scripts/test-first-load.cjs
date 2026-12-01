@@ -18,9 +18,10 @@ const zlib = require('node:zlib');
 
 const root = path.resolve(__dirname, '..');
 const dataDir = path.join(root, 'dist', 'data');
-const layerDir = path.join(dataDir, 'layers');
+const atlasDir = path.join(dataDir, 'atlas-ct-2023');
+const layerDir = path.join(atlasDir, 'layers');
 const manifestPath = path.join(layerDir, 'manifest.json');
-const geometryPath = path.join(dataDir, 'counties.qd.json');
+const geometryPath = path.join(atlasDir, 'counties.qd.json');
 
 const ready = fs.existsSync(manifestPath) && fs.existsSync(geometryPath);
 const skip = ready ? false : 'run scripts/build-shards.py and scripts/build-geometry.py first';

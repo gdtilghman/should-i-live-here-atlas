@@ -38,18 +38,17 @@ ranks, sources and cautions from the atlas. It never invents a value.
 
 ## Data design
 
-The site reads 74 JSON layer files (25.7 MB). Parsing them per request would
-exceed 10 ms. So a build script packs the data once:
+The site serves 76 layer shards. A build script packs their values once for MCP:
 
-- `scripts/build-mcp-data.py` reads `dist/data/layers/*.json` and the county
+- `scripts/build-mcp-data.py` reads `dist/data/atlas-ct-2023/layers/*.json` and the county
   list, and writes `mcp/src/data/`:
-  - `counties.json`: FIPS, name, state for 3,107 counties.
+  - `counties.json`: FIPS, name, state and population for 3,108 county-equivalent areas.
   - `measures.json`: per measure: id, family, title, unit, period, direction,
     source URL, citation, caution note.
-  - `values.bin`: one Float64 (little-endian) array per measure, 3,107 values, county order
+  - `values.bin`: one Float64 (little-endian) array per measure, 3,108 values, county order
     fixed. Missing or suppressed = NaN. A status code array keeps
     "unavailable", "suppressed" and "not applicable" apart (never zero).
-- 73 measures in 15 families x 3,107 counties x 8 bytes = about 1.8 MB.
+- 76 measures in 15 families x 3,108 areas x 8 bytes = about 1.8 MB.
   64-bit values keep the exact layer values, so near-ties rank as on the site.
 - Ranking calls the site's `dist/composite.js` unchanged, so the MCP and the
   site's **My priorities** give the same order for the same recipe.
@@ -65,13 +64,12 @@ the caution notes for each measure it used.
 2. `find_measure` - maps plain words to measures, for example "internet" to
    `broadband/without-100-20`, "cost of living" to median rent and median
    home value. Unmatched words come back in `not_available`, and are logged.
-3. `get_county` - all values for one county, by FIPS or "Name, State".
+3. `get_county` - all values for one county or planning region, by FIPS or "Name, State". A lookup for a former Connecticut county offers the overlapping regions.
 4. `compare_counties` - 2 to 10 counties side by side on chosen measures.
 5. `rank_counties` - the core tool. Inputs: measures with weights, optional
    limits (for example "unemployment under 5%"), optional state filter,
    count (default 10, max 25), and `min_population` (off by default; uses the
-   ACS 2019-2023 population kept in the traffic layer, 3,099 of 3,107
-   counties). Output per county: rank, score 0-100, population, each
+   ACS 2019–2023 population for all 3,108 areas, with Connecticut planning-region values read directly from B01003). Output per county: rank, score 0-100, population, each
    measure value and its national percentile, and the counties left out
    because a value was missing.
 6. `request_measure` - the AI app can report a measure the user wanted that
@@ -83,7 +81,7 @@ the caution notes for each measure it used.
 | --- | --- | --- |
 | Internet availability | Residents without 100/20 Mbps access | lower is better |
 | Lowest cancer rates | All cancer sites incidence | lower is better |
-| Lowest crime | Violent crime, property crime | 2,195 of 3,107 counties; FBI advises against ranking |
+| Lowest crime | Violent crime, property crime | 2,188 of 3,108 counties; FBI advises against ranking |
 | Best schools | none | `not_available`, logged |
 | Cost of living | Median gross rent, median home value | proxy only, said so |
 
@@ -93,7 +91,7 @@ the caution notes for each measure it used.
 - A county with a missing value is left out of a ranking, never scored as
   low. The answer lists how many counties were left out and why.
 - When a ranking uses crime: "The FBI advises against ranking places with
-  these data." Crime covers 2,195 of 3,107 counties.
+  these data." Crime covers 2,188 of 3,108 counties.
 - When rent or home value stands in for cost of living: "This is a proxy.
   It is not a full cost-of-living index."
 - When a result has fewer than 10,000 residents: "Some of these counties have
