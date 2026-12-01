@@ -131,15 +131,15 @@ rates in small counties change a lot from year to year. Every answer
 includes the sources and cautions. The server never invents a value: a county
 with missing data is left out, never scored as low.
 
-When you ask for data the atlas does not have, for example schools, the
-server says so and counts the request. It stores the word, the day and the name of the
-AI app (for example Claude-User) only. It
-never sees your prompt. [docs/mcp-design.md](docs/mcp-design.md) has the
-details. The code is in [mcp/](mcp/).
+When you ask for a county measure the server does not have, such as school
+performance, it says so and counts the request. It stores the word, the day
+and the name of the AI app (for example Claude-User) only. It never sees your
+prompt. [docs/mcp-design.md](docs/mcp-design.md) has the details. The code is
+in [mcp/](mcp/).
 
 ## Data
 
-The atlas has 73 county measures in 15 families. Each layer shows its source,
+The atlas has 76 county measures in 15 families. Each layer shows its source,
 period and cautions in the app. [LICENSE-DATA.md](LICENSE-DATA.md) lists the
 full terms for each source. The `docs/*-source-audit.md` files record how each
 source was checked.
@@ -149,37 +149,53 @@ source was checked.
 | Cancer | 11 | NCI and CDC State Cancer Profiles, 2018-2022 incidence, with five-year trends |
 | Disaster declarations | 17 | FEMA OpenFEMA Disaster Declarations Summaries v2, 2000-2025 |
 | Modeled hazard loss | 10 | FEMA National Risk Index v1.20 |
-| Housing and commute | 4 | US Census Bureau American Community Survey, 2020-2024 |
+| Housing and commute | 5 | US Census Bureau American Community Survey, 2020-2024 |
 | Primary care shortage | 1 | HRSA Health Professional Shortage Areas |
 | Unemployment | 1 | BLS Local Area Unemployment Statistics, 2025 |
 | Broadband access gap | 1 | FCC Connect2Health, Broadband Data Collection |
 | Adult health | 15 | CDC PLACES, 2024 release (2022 BRFSS data) |
 | Air quality (PM2.5) | 1 | CDC Tracking Network, EPA Downscaler model, 2020-2022 |
 | Wildfire | 2 | USDA Forest Service, Wildfire Risk to Communities (2nd edition) |
-| Drinking water | 1 | EPA ECHO SDWA data (SDWIS), 2023-2025 violations |
+| Drinking water | 1 | EPA ECHO SDWA data (SDWIS), 2023-2025 violations from the 2026 Q3 snapshot |
 | Traffic deaths | 1 | NHTSA FARS 2019-2023, with ACS population |
-| Heat (days at or above 95°F) | 1 | NOAA NCEI nClimGrid-Daily v1.0.0, 1991-2020 |
-| Severe storms | 5 | NOAA Storm Events Database, county reports, 2006-2025 |
+| Climate (hot days, warm nights, freezing days) | 3 | NOAA NCEI nClimGrid-Daily v1.0.0, 1991-2020 |
+| Severe storms | 5 | NOAA Storm Events Database, county reports, 2006-2025, including revisions available December 1, 2026 |
 | Crime | 2 | FBI Uniform Crime Reporting, Return A, 2023-2025 average |
+
+The housing measures include the share of owners who spend at least 30% of
+their income on housing. The climate maps use 1991–2020 county averages for
+hot days, warm nights and days reaching freezing. Days reaching freezing are
+available on the map and in comparisons, and excluded from rankings.
+
+The December refresh also updated FEMA disaster declarations and HRSA primary
+care shortages. See the [December data audit](docs/december-2026-source-audit.md)
+for the full list of changes and source dates.
 
 County boundaries come from the US Census Bureau TIGER/Line 2021 county file,
 simplified with Mapshaper.
 
 ### Related Places
 
-Seven point catalogs can show over any map. The overlay source audit
+The map offers 12 point overlays. The original overlay source audit
 ([docs/overlay-source-audit.md](docs/overlay-source-audit.md)) and the TRI audit
 ([docs/tri-source-audit.md](docs/tri-source-audit.md)) give the details.
 
 | Catalog | Source | Period |
 | --- | --- | --- |
-| Power plants and storage | US EIA-860M | August 2026 preliminary inventory |
-| Health-center service sites | HRSA | Directory snapshot, October 5, 2026 |
-| Hospitals and critical-access hospitals | CMS Provider of Services, through HRSA | Snapshot, October 5, 2026 |
-| EPA air, water and Superfund facilities | EPA Facility Registry Service | Snapshot, October 5, 2026 |
+| Power plants and storage | US EIA-860M | October 2026 preliminary inventory |
+| Health-center service sites | HRSA | Directory snapshot, December 1, 2026 |
+| Hospitals and critical-access hospitals | CMS, with locations from HRSA | Snapshot, December 1, 2026 |
+| EPA air, water and Superfund facilities | EPA Facility Registry Service | Snapshot, December 1, 2026 |
 | TRI reporting facilities | EPA Toxics Release Inventory | 2024 reporting year |
 | Fatal road crashes | NHTSA FARS final file | 2023 |
 | Earthquakes M3+ | USGS earthquake catalog | 2025 |
+| Air-quality monitor sites | EPA Air Quality System | June 2026 extract |
+| Climate normals stations | NOAA National Centers for Environmental Information | 1991–2020 inventory |
+| Wildfire points of origin | NIFC Wildland Fire Interagency Geospatial Services | 2025 |
+| Public schools | NCES Education Demographic and Geographic Estimates | 2024–25 school year |
+| Public libraries | IMLS Public Libraries Survey | FY2024 |
+
+The hospital overlay can filter locations by their listed emergency services.
 
 A point shows a location only. It does not show exposure, emissions, risk or
 quality. The atlas does not infer a cause or a correlation from points that
@@ -193,7 +209,7 @@ FEMA requires this statement:
 
 Citation:
 
-> Federal Emergency Management Agency (FEMA), OpenFEMA Dataset: Disaster Declarations Summaries - v2. Retrieved from https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries on September 14, 2026.
+> Federal Emergency Management Agency (FEMA), OpenFEMA Dataset: Disaster Declarations Summaries - v2. Retrieved from https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries on December 1, 2026.
 
 The app shows this notice with every disaster layer. This product uses no
 FEMA or Department of Homeland Security logo or seal.
