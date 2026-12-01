@@ -7,6 +7,15 @@ import { packedInput, layer, fipsList, skip } from './helpers.mjs';
 
 const db = skip ? null : loadData(packedInput());
 
+test('descriptive climate measures can be read and excluded from ranking', { skip }, () => {
+  const key = 'climate:freezing-days-32f';
+  const measure = db.measure(key);
+  assert.equal(measure.scoreEligible, false);
+  assert.equal(measure.direction, null);
+  assert.equal(db.value(key, '06037').value, 4.6);
+  assert.throws(() => rankCounties(db, { measures: [{ key }] }), /comparison without a ranking/);
+});
+
 // Reference: the site's own scoring code on the original layer files.
 function reference(inputs, countyIds = fipsList()) {
   const signals = inputs.map(i => ({

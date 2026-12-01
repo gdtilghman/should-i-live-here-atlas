@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fetch', action='store_true', required=True)
     parser.add_argument('--source-dir', default='work/overlay-sources')
+    parser.add_argument('--only', choices=['epa', 'hospitals'])
     args = parser.parse_args()
     out = ROOT / args.source_dir
     out.mkdir(parents=True, exist_ok=True)
@@ -43,7 +44,7 @@ def main():
                 time.sleep(.5)
 
     try:
-        for layer in (3,12,22):
+        for layer in (() if args.only == 'hospitals' else (3,12,22)):
             url = f'https://geodata.epa.gov/arcgis/rest/services/OEI/FRS_INTERESTS/MapServer/{layer}/query'
             inventory = query(url,{'f':'json','where':'1=1','returnIdsOnly':'true'})
             ids = sorted(inventory['objectIds'])
@@ -63,7 +64,7 @@ def main():
             (out/f'epa-{layer}.json').write_text(json.dumps({'features':rows,'count':len(ids)},separators=(',',':')),encoding='utf-8')
             print('Complete EPA layer',layer,len(rows),flush=True)
 
-        for layer in (0,1):
+        for layer in (() if args.only == 'epa' else (0,1)):
             url = f'https://gisportal.hrsa.gov/server/rest/services/HealthCareFacilities/CMSApprovedFacilities_FS/MapServer/{layer}/query'
             count = query(url,{'f':'json','where':'1=1','returnCountOnly':'true'})['count']
             rows=[]
@@ -78,6 +79,6 @@ def main():
             (out/f'hrsa-hospitals-{layer}.json').write_text(json.dumps({'features':rows,'count':count},separators=(',',':')),encoding='utf-8')
             print('Complete CMS/HRSA layer',layer,count,flush=True)
     finally:
-        (out/'facility-fetch-log.json').write_text(json.dumps(log,indent=2),encoding='utf-8')
+        (out/f'facility-fetch-{args.only or "all"}-log.json').write_text(json.dumps(log,indent=2),encoding='utf-8')
 
 if __name__ == '__main__':main()

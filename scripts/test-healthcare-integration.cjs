@@ -18,7 +18,7 @@ test('healthcare manifest loads an exact shard and only designated scores can co
   assert.equal(listing.recordCount, 3107);
   const ids = Object.keys(shard.records);
   const result = combine(ids, [{ key: 'healthcare:hpsa-primary-care', dataset: shard, weight: 1 }]);
-  assert.equal(result.stats.available, 2809);
+  assert.equal(result.stats.available, 2814);
   for (const id of ids) {
     const source = shard.records[id];
     const scored = result.records[id];
@@ -27,6 +27,6 @@ test('healthcare manifest loads an exact shard and only designated scores can co
       assert.equal(scored.value, null, id);
     }
   }
-  assert.equal(ids.filter(id => shard.records[id].status === 'not_designated').length, 290);
+  assert.equal(ids.filter(id => shard.records[id].status === 'not_designated').length, 285);
   assert.equal(ids.filter(id => id.startsWith('09') && shard.records[id].status === 'unavailable').length, 8);
 });

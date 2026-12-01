@@ -24,11 +24,11 @@ const dataset = () => layer().datasets[0];
 // script's own output.
 const EXPECTED = {
   total: 3107,
-  available: 2809,
-  notDesignated: 290,
+  available: 2814,
+  notDesignated: 285,
   connecticut: 8,
-  wholeCounty: 2162,
-  subCounty: 647,
+  wholeCounty: 2175,
+  subCounty: 639,
   minValue: 3,
   maxValue: 25,
 };

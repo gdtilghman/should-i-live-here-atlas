@@ -29,6 +29,7 @@ Standard library only. No network. The input is never modified.
 """
 
 import argparse
+import hashlib
 import csv
 import json
 import sys
@@ -250,6 +251,8 @@ def main():
             "direction": "higher-worse",
             "category": "healthcare",
             "sourceUrl": CSV_URL,
+            "sourceFiles": [{"url": CSV_URL, "sha256": hashlib.sha256(Path(args.source).read_bytes()).hexdigest()}],
+            "citation": f"U.S. Health Resources and Services Administration, Primary Care HPSA data, retrieved {args.retrieved}.",
             "note": DATASET_NOTE,
             "min": min(values) if values else None,
             "max": max(values) if values else None,

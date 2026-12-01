@@ -238,7 +238,9 @@
           const label = node('label',null,'places-toggle'); label.append(toggle,document.createTextNode(` Show ${spec.label}`));
           label.style.setProperty('--place-color',spec.color);
           const type = node('select'); type.setAttribute('aria-label',`${spec.label}: type`); type.append(new Option('All types','*'));
-          const stat = node('select'); stat.setAttribute('aria-label',`${spec.label}: status`); stat.append(new Option('All source statuses','*'));
+          const stat = node('select');
+          stat.setAttribute('aria-label',`${spec.label}: ${spec.statusLabel || 'status'}`);
+          stat.append(new Option(spec.statusLabel ? `Any ${spec.statusLabel.toLowerCase()} listing` : 'All source statuses','*'));
           const fuel = spec.id === 'power' ? node('select') : null;
           if (fuel) { fuel.setAttribute('aria-label','Power plants & storage: fuel or energy source'); fuel.append(new Option('All fuels / energy sources','*')); }
           const note = node('p', `${spec.source} · ${spec.period}. Retrieved ${spec.retrieved}. ${spec.caveat}`);
@@ -254,6 +256,16 @@
               try {
                 const r = await fetch(`./data/overlays/${spec.file}`); if (!r.ok) throw new Error('source');
                 const data = await r.json();
+                if (data.schemaVersion === 2) {
+                  const fields = ['id', 'name', 'state', 'longitude', 'latitude', 'countyFips', 'notes'];
+                  if (!Array.isArray(data.pointFields) || fields.join(',') !== data.pointFields.join(',')
+                      || !Array.isArray(data.points)) throw new Error('point fields');
+                  data.points = data.points.map(row => {
+                    if (!Array.isArray(row) || row.length !== fields.length) throw new Error('point row');
+                    const [id, name, state, longitude, latitude, countyFips, notes] = row;
+                    return { id, name, state, longitude, latitude, countyFips, notes, groups: data.groups };
+                  });
+                }
                 if (!Array.isArray(data.points) || !data.points.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && /^\d{2}$/.test(p.state) && Number.isFinite(p.longitude) && Number.isFinite(p.latitude) && Array.isArray(p.groups) && p.groups.length && p.groups.every(g => typeof g.type === 'string' && typeof g.status === 'string'))) throw new Error('format');
                 entry.data = data;
                 const types = [...new Set(data.points.flatMap(p => p.groups.map(g => g.type)))].sort();

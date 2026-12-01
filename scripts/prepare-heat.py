@@ -42,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 BUCKET = "https://noaa-nclimgrid-daily-pds.s3.amazonaws.com"
-FILE_PATTERN = "access/averages/{year}/tmax-{year}{month:02d}-cty-scaled.csv"
+FILE_PATTERN = "access/averages/{year}/{element}-{year}{month:02d}-cty-scaled.csv"
 CROSSWALK = "doc/us-state-codes_ncei-to-fips.csv"
 PRODUCT_URL = "https://www.ncei.noaa.gov/products/land-based-station/nclimgrid-daily"
 FIRST_YEAR, LAST_YEAR = 1991, 2020
@@ -67,11 +67,11 @@ def months():
             yield year, month
 
 
-def fetch(source_dir):
+def fetch(source_dir, element):
     """Download the crosswalk and every monthly file not already present."""
     source_dir.mkdir(parents=True, exist_ok=True)
     context = ssl.create_default_context(cafile=os.environ.get("SSL_CERT_FILE") or None)
-    keys = [CROSSWALK] + [FILE_PATTERN.format(year=y, month=m) for y, m in months()]
+    keys = [CROSSWALK] + [FILE_PATTERN.format(element=element, year=y, month=m) for y, m in months()]
 
     def get(key):
         target = source_dir / Path(key).name
@@ -97,12 +97,13 @@ def read_crosswalk(path):
         return {row["NCEI_code"].strip(): row["FIPS_code"].strip() for row in csv.DictReader(handle)}
 
 
-def count_hot_days(source_dir, crosswalk):
-    """Return {fips: {year: hot days}} and the per-file digests."""
-    hot = {}
+def count_days(source_dir, crosswalk, element, checks):
+    """Count qualifying days for each measure and report the monthly digests."""
+    counts = {measure: {} for measure in checks}
     digests = []
+    source_counties = None
     for year, month in months():
-        path = source_dir / Path(FILE_PATTERN.format(year=year, month=month)).name
+        path = source_dir / Path(FILE_PATTERN.format(element=element, year=year, month=month)).name
         if not path.exists():
             raise SystemExit(f"missing {path.name}; run with --fetch")
         digests.append((path.name, sha256(path)))
@@ -110,12 +111,12 @@ def count_hot_days(source_dir, crosswalk):
         seen = set()
         with path.open(newline="", encoding="utf-8") as handle:
             for row in csv.reader(handle):
-                region, code, _, row_year, row_month, element = (cell.strip() for cell in row[:6])
-                if region != "cty" or element != "TMAX" or int(row_year) != year or int(row_month) != month:
+                region, code, _, row_year, row_month, row_element = (cell.strip() for cell in row[:6])
+                if region != "cty" or row_element != element.upper() or int(row_year) != year or int(row_month) != month:
                     raise SystemExit(f"{path.name}: unexpected row header {row[:6]}")
                 values = [float(cell) for cell in row[6:]]
                 real, padding = values[:days], values[days:]
-                if any(v == PADDING for v in real) or any(v != PADDING for v in padding):
+                if len(values) != 31 or any(v == PADDING for v in real) or any(v != PADDING for v in padding):
                     raise SystemExit(f"{path.name} {code}: expected {days} real days then padding")
                 if any(not -60 < v < 60 for v in real):
                     raise SystemExit(f"{path.name} {code}: implausible temperature")
@@ -126,9 +127,14 @@ def count_hot_days(source_dir, crosswalk):
                 if fips in seen:
                     raise SystemExit(f"{path.name}: {fips} appears twice")
                 seen.add(fips)
-                years = hot.setdefault(fips, {})
-                years[year] = years.get(year, 0) + sum(1 for v in real if v >= THRESHOLD_C)
-    return hot, digests
+                for measure, check in checks.items():
+                    years = counts[measure].setdefault(fips, {})
+                    years[year] = years.get(year, 0) + sum(1 for v in real if check(v))
+        if source_counties is None:
+            source_counties = seen
+        elif seen != source_counties:
+            raise SystemExit(f"{path.name}: county coverage changed within the normal period")
+    return counts, digests
 
 
 def atlas_counties(path):
@@ -155,6 +161,7 @@ def main():
     root = repo_root()
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--fetch", action="store_true", help="download the source files first")
+    parser.add_argument("--minimum-temperatures", action="store_true", help="update warm nights and freezing days")
     parser.add_argument("--source", default=str(root / "work" / "heat-source"))
     parser.add_argument("--geo", default=str(root / "dist" / "data" / "counties.geojson"))
     parser.add_argument("--out", default=str(root / "dist" / "data" / "climate.json"))
@@ -163,11 +170,45 @@ def main():
     args = parser.parse_args()
 
     source_dir = Path(args.source)
+    element = "tmin" if args.minimum_temperatures else "tmax"
     if args.fetch:
-        fetch(source_dir)
+        fetch(source_dir, element)
     crosswalk = read_crosswalk(source_dir / Path(CROSSWALK).name)
-    hot, digests = count_hot_days(source_dir, crosswalk)
     atlas = atlas_counties(Path(args.geo))
+    if args.minimum_temperatures:
+        metrics = {
+            "warm-nights-70f": ("Nights at or above 70°F", "nights a year", lambda v: v >= (70 - 32) * 5 / 9),
+            "freezing-days-32f": ("Days reaching freezing", "days a year", lambda v: v <= 0),
+        }
+        counts, digests = count_days(source_dir, crosswalk, element, {key: item[2] for key, item in metrics.items()})
+        out = Path(args.out)
+        payload = json.loads(out.read_text(encoding="utf-8"))
+        hot_day_metadata = next(d for d in payload["datasets"] if d["id"] == "hot-days-95f")
+        payload["datasets"] = [d for d in payload["datasets"] if d["id"] not in metrics]
+        combined = hashlib.sha256("".join(f"{name}:{digest}\n" for name, digest in digests).encode()).hexdigest()
+        notes = {
+            "warm-nights-70f": "Counts days when the county-average daily low stayed at or above 70°F. NOAA estimates these temperatures on a grid and averages the grid over the county.",
+            "freezing-days-32f": "Counts days when the county-average daily low reached 32°F or below. NOAA estimates these temperatures on a grid and averages the grid over the county.",
+        }
+        for measure, (title, unit, _) in metrics.items():
+            count = counts[measure]
+            if any(fips in count for fips in UNAVAILABLE):
+                raise SystemExit("A county marked unavailable now has source data")
+            records = build(atlas, count)
+            values = [r["value"] for r in records.values() if r["status"] == "available"]
+            payload["datasets"].append({
+                **hot_day_metadata, "id": measure, "title": title, "unit": unit, "retrievedAt": args.retrieved,
+                "sourceFiles": [{"url": f"{BUCKET}/access/averages/YYYY/tmin-YYYYMM-cty-scaled.csv",
+                                 "files": len(digests), "sha256": combined}],
+                "note": notes[measure], "scoreEligible": measure != "freezing-days-32f",
+                "min": min(values), "max": max(values), "records": dict(sorted(records.items())),
+            })
+            print(f"{measure}: {len(values)} counties, {min(values)}–{max(values)} {unit}")
+        out.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        return
+
+    counts, digests = count_days(source_dir, crosswalk, element, {"hot": lambda v: v >= THRESHOLD_C})
+    hot = counts["hot"]
     records = build(atlas, hot)
 
     unused = sorted(set(hot) - set(atlas))
@@ -205,6 +246,9 @@ def main():
         "datasets": [dataset],
     }
     out = Path(args.out)
+    if out.exists():
+        existing = json.loads(out.read_text(encoding="utf-8"))
+        payload["datasets"].extend(d for d in existing["datasets"] if d["id"] != dataset["id"])
     out.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
     series_path = Path(args.series)

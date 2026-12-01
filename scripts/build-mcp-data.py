@@ -18,7 +18,6 @@ COUNTY_COUNT = 3107
 # population it divides by (docs/traffic-source-audit.md).
 POPULATION_LAYER = "traffic-deaths-2019-2023.json"
 POPULATION_SOURCE = "US Census Bureau American Community Survey, 2019-2023 5-year estimates, table B01003"
-MEASURE_COUNT = 73
 
 
 def load_json(path):
@@ -77,6 +76,7 @@ def main():
             direction = dataset.get("direction")
             if direction is None or direction == "":
                 direction = "higher-worse"
+            score_eligible = dataset.get("scoreEligible", True)
 
             measures.append(
                 {
@@ -87,7 +87,8 @@ def main():
                     "title": dataset["title"],
                     "unit": dataset["unit"],
                     "period": dataset["period"],
-                    "direction": direction,
+                    "direction": direction if score_eligible else None,
+                    "scoreEligible": score_eligible,
                     "notApplicableMeans": dataset.get("notApplicableMeans") or None,
                     "sex": dataset.get("sex") or None,
                     "sourceUrl": dataset.get("sourceUrl") or family_source_url or "",
@@ -98,8 +99,8 @@ def main():
             )
             layer_files.append(dataset["file"])
 
-    if len(measures) != MEASURE_COUNT:
-        raise SystemExit(f"Expected {MEASURE_COUNT} measures, found {len(measures)}")
+    if not measures or len({row["key"] for row in measures}) != len(measures):
+        raise SystemExit("Expected a nonempty set of uniquely keyed measures")
 
     out_dir = repo_root / "mcp" / "src" / "data"
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -45,10 +45,10 @@ restricted until its own archive notice has been read.
 | Broadband access gap | FCC Connect2Health county aggregate from Broadband Data Collection and FCC staff block estimates, June2024 measurement /2025platform | Publicly downloadable factual county aggregates with FCC attribution. Derived gap is100 minus reported population access at fixed terrestrial100/20Mbps. No address-level Location Fabric, agency logo or unrelated health fields are redistributed. [Source audit](docs/broadband-source-audit.md). |
 | Adult health (15 measures, from asthma to no health insurance) | CDC PLACES 2024 release, county-level estimates with 2022 BRFSS survey data, retrieved September 28, 2026 | Public domain; cite CDC PLACES. Model-based prevalence for adults, age-adjusted map values with crude percentages and 95% confidence intervals in county details. The CDC advises against ranking counties with PLACES data. Asthma differences are mostly within measurement uncertainty. Eight legacy Connecticut counties unavailable; the source reports planning regions. No CDC endorsement implied. [Source audit](docs/places-source-audit.md). |
 | Air quality (PM2.5) | CDC Tracking Network daily county PM2.5 (EPA Downscaler model, 2001–2022), 2020–2022 mean of annual population-weighted means, retrieved September 29, 2026 | Public domain U.S. Government; statistical reporting and analysis only. No attribution may imply CDC endorsement of interpretations. Acknowledge the source and CDC. Source: CDC National Environmental Public Health Tracking Network; EPA Downscaler combines monitors with air quality model output. Modeled long-term fine-particle pollution where people live, not daily air quality, smoke-event frequency or anyone's personal exposure. Forty-nine missing counties; five others have rows but no population-weighted values. [Source audit](docs/air-quality-source-audit.md). |
-| Primary care shortage | HRSA Health Professional Shortage Areas, primary care, retrieved September 16, 2026 | Federal public data; the download page states "Usage limitations: None" and every organization in the lineage is federal. An administrative priority score, not a provider supply rate. Counties with no designation are marked not designated, which is not evidence of adequate access. Audit evidence is recorded in docs/enrichment-research.md. |
+| Primary care shortage | HRSA Health Professional Shortage Areas, primary care, retrieved December 1, 2026 | Federal public data; the download page states "Usage limitations: None" and every organization in the lineage is federal. An administrative priority score, not a provider supply rate. Counties with no designation are marked not designated, which is not evidence of adequate access. Audit evidence is recorded in docs/enrichment-research.md. |
 | Heat (days at or above 95°F) | NOAA NCEI nClimGrid-Daily v1.0.0, scaled county area averages of daily maximum temperature, 1991-2020, retrieved September 29, 2026 from NOAA's open-data mirror on AWS | NOAA-produced data are public domain in the United States. Cite NOAA NCEI nClimGrid-Daily v1.0.0; the layer does not imply NOAA endorsement. Derived here as the mean annual count of days at or above 35°C. Lexington city, Virginia, has no NOAA average and stays unavailable. |
 | Wildfire | USDA Forest Service, Wildfire Risk to Communities (2nd edition), county workbook updated April 15, 2026 | U.S. Government data; "can be used without additional permissions or fees". Cite USDA Forest Service, Wildfire Risk to Communities. National percentile ranks of modeled risk to homes and burn probability; a rank, not a probability or loss. Eight legacy Connecticut counties unavailable. [Source audit](docs/wildfire-source-audit.md). |
-| Drinking water | EPA ECHO SDWA data download (SDWIS 2026Q2), retrieved September 29, 2026 | U.S. Government work (public domain); cite EPA ECHO/SDWIS. Share of people on active community water systems whose system had a health-based violation in 2023-2025. One large system can decide a county; private wells are not covered; no EPA endorsement implied. [Source audit](docs/water-source-audit.md). |
+| Drinking water | EPA ECHO SDWA data download (SDWIS 2026Q3), retrieved December 1, 2026 | U.S. Government work (public domain); cite EPA ECHO/SDWIS. Share of people on active community water systems whose system had a health-based violation in 2023-2025. One large system can decide a county; private wells are not covered; no EPA endorsement implied. [Source audit](docs/water-source-audit.md). |
 | Traffic safety | NHTSA FARS 2019-2023 Final Files; US Census Bureau ACS 2019-2023 population (B01003) | U.S. Government works (public domain); cite NHTSA and the Census Bureau. Deaths in crashes located in the county per 100,000 residents; includes people passing through. Eight legacy Connecticut counties unavailable (population uses planning regions). [Source audit](docs/traffic-source-audit.md). || County boundaries | US Census Bureau TIGER/Line 2021 county file | Federal public data. Simplified for display with Mapshaper. Legacy Connecticut counties; see the note below. |
 
 ## Excluded sources and why
@@ -92,7 +92,19 @@ applicable, not designated and a meaningful zero are kept distinct throughout
 this project. Preserve that distinction in any reuse.
 
 
-## New point overlays - local source audit (October 5, 2026)
+## December 2026 data additions
+
+The homeowner cost estimate is derived from Census ACS table B25091. The
+warm-night and freezing-day estimates use NOAA nClimGrid-Daily county minimum
+temperatures. Cite the Census Bureau or NOAA as appropriate. The school points
+are NCES EDGE public-domain geocodes. The library points come from the IMLS
+public-use outlet file. CMS supplies the public government data for the hospital
+emergency-services field. Cite the source agency when reusing these data.
+
+The [December source audit](docs/december-2026-source-audit.md) records source
+dates and methods, including the updated EIA, OpenFEMA, EPA and HRSA extracts.
+
+## Original point overlays - local source audit (October 5, 2026)
 
 Prepared `dist/data/overlays/` follows the existing prepared-data license,
 subject to the upstream checks in [docs/overlay-source-audit.md](docs/overlay-source-audit.md).

@@ -142,7 +142,7 @@ def health(path):
 
             if row['Health Center Type Description'] == 'Administrative': excluded['administrative-only'] += 1; continue
 
-            if row['Health Center Location Type Description'] == 'Mobile Van': excluded['mobile base is not service location'] += 1; continue
+            if row['Health Center Location Type Description'] in {'Mobile', 'Mobile Van'}: excluded['mobile base is not service location'] += 1; continue
 
             xy=coords(row['Geocoding Artifact Address Primary X Coordinate'],row['Geocoding Artifact Address Primary Y Coordinate'])
 
@@ -202,7 +202,15 @@ def epa(paths):
 
 
 
-def hospitals(paths):
+def hospitals(paths, services_path=None):
+    statuses = {"Yes": "Emergency services listed", "No": "No emergency services listed"}
+    services = {}
+    if services_path is not None:
+        with services_path.open(encoding='utf-8-sig', newline='') as handle:
+            for row in csv.DictReader(handle):
+                provider = row['Facility ID'].strip()
+                assert provider and provider not in services, provider
+                services[provider] = statuses[row['Emergency Services'].strip()]
     points,excluded,audit={},collections.Counter(),{}
     for layer,path in paths:
         data=json.loads(path.read_text());rows=data['features'];assert len(rows)==data['count'];audit['source layer '+str(layer)]=len(rows)
@@ -215,9 +223,13 @@ def hospitals(paths):
             if not xy:excluded['missing/invalid coordinate rows']+=1;continue
             pid=a['CMS_PROVIDER_NUM'];point=points.setdefault(pid,{'id':pid,'name':a['FACILITY_NM'],'state':STATES[state],'longitude':xy[0],'latitude':xy[1],'groups':[],
                 'notes':'CMS Provider of Services directory, distributed by HRSA. Not a real-time operating or emergency-capacity report; verify services with the facility.'})
-            group={'type':subtype,'status':'CMS directory listing; operating status not supplied'}
+            status = (services.get(pid, 'Emergency services unknown') if services_path is not None
+                      else 'CMS directory listing; operating status not supplied')
+            group={'type':subtype,'status':status}
             if group not in point['groups']:point['groups'].append(group)
             else:audit['duplicate provider rows collapsed']=audit.get('duplicate provider rows collapsed',0)+1
+    if services_path is not None:
+        audit['emergency service listings'] = dict(collections.Counter(p['groups'][0]['status'] for p in points.values()))
     return list(points.values()),dict(excluded),audit
 
 def crashes(path):
@@ -280,13 +292,27 @@ def quakes(path,states_path):
 
 def main():
 
-    parser=argparse.ArgumentParser();parser.add_argument('--source-dir',default='work/overlay-sources');parser.add_argument('--retrieved',required=True,help='Actual UTC acquisition date, YYYY-MM-DD');args=parser.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--source-dir', default='work/overlay-sources')
+    parser.add_argument('--retrieved', required=True, help='Actual UTC acquisition date, YYYY-MM-DD')
+    parser.add_argument('--only', nargs='+', choices=('power', 'health', 'crashes', 'quakes', 'hospitals', 'epa'))
+    parser.add_argument('--power-workbook', default='october_generator2026.xlsx')
+    parser.add_argument('--power-period', default='Preliminary October 2026 inventory, released November 24, 2026')
+    parser.add_argument('--hospital-services', type=Path, help='CMS Hospital General Information CSV')
+    args = parser.parse_args()
 
     source=ROOT/args.source_dir;out=ROOT/'dist/data/overlays';out.mkdir(parents=True,exist_ok=True)
 
-    catalog={'schemaVersion':1,'retrieved':args.retrieved,'overlays':[]}
+    catalog_path = out / 'catalog.json'
+    catalog = (json.loads(catalog_path.read_text(encoding='utf-8')) if args.only
+               else {'schemaVersion':1,'retrieved':args.retrieved,'overlays':[]})
+    prepared = {}
+    specs = {}
 
     def emit(spec,paths,builder):
+
+        if args.only and spec['id'] not in args.only:
+            return
 
         points,excluded,audit=builder()
 
@@ -296,15 +322,15 @@ def main():
 
             'sourceFiles':[{'file':p.name,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths], 'retrieved':args.retrieved}
 
-        (out/spec['file']).write_text(json.dumps(record,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+        prepared[spec['file']] = record
 
-        spec['count']=len(points);spec['retrieved']=args.retrieved;catalog['overlays'].append(spec)
+        spec['count']=len(points);spec['retrieved']=args.retrieved;specs[spec['id']]=spec
 
         print(spec['id'],len(points),'excluded',excluded,'audit',audit)
 
-    p=source/'august_generator2026.xlsx'
+    p=source/args.power_workbook
 
-    emit({'id':'power','label':'Power plants & storage','file':'power.json','color':'#f6ca72','source':'US EIA-860M','sourceUrl':'https://www.eia.gov/electricity/data/eia860m/','period':'Preliminary August 2026 inventory; released September 24, 2026','defaultStatus':'Operating (OP)',
+    emit({'id':'power','label':'Power plants & storage','file':'power.json','color':'#f6ca72','source':'US EIA-860M','sourceUrl':'https://www.eia.gov/electricity/data/eia860m/','period':args.power_period,'defaultStatus':'Operating (OP)',
 
         'relatedFamilies':['cancer','air','water','hazards','climate'],
 
@@ -340,12 +366,18 @@ def main():
 
     hospital_paths=[(layer,source/f'hrsa-hospitals-{layer}.json') for layer in [0,1]]
     if all(p.exists() for _,p in hospital_paths):
-        emit({'id':'hospitals','label':'Hospitals & critical-access hospitals','file':'hospitals.json','color':'#57cbdc','source':'CMS Provider of Services via HRSA','sourceUrl':'https://data.hrsa.gov/data/data-sources','period':'Directory snapshot '+args.retrieved,
+        hospital_spec = {'id':'hospitals','label':'Hospitals & critical-access hospitals','file':'hospitals.json','color':'#57cbdc','source':'CMS Provider of Services via HRSA','sourceUrl':'https://data.hrsa.gov/data/data-sources','period':'Directory snapshot '+args.retrieved,
             'relatedFamilies':['healthcare','places','cancer','community'],
-            'caveat':'CMS-listed hospital facilities, including critical-access and specialty types; one point per CMS provider number. Not all care providers. Directory membership is not a live operating status, quality rating, capacity or travel-time estimate. Verify services with the facility.'},[p for _,p in hospital_paths],lambda:hospitals(hospital_paths))
+            'caveat':'CMS-listed hospitals, including critical-access and specialty hospitals. Verify current services and capacity with the facility.'}
+        hospital_sources = [p for _,p in hospital_paths]
+        if args.hospital_services is not None:
+            hospital_sources.append(args.hospital_services)
+            hospital_spec['statusLabel'] = 'Emergency services'
+            hospital_spec['caveat'] += ' Emergency services come from CMS Hospital General Information. Unmatched hospitals show unknown.'
+        emit(hospital_spec,hospital_sources,lambda:hospitals(hospital_paths,args.hospital_services))
     paths=[(layer,source/f'epa-{layer}.json') for layer in [3,12,22,23] if (source/f'epa-{layer}.json').exists()]
 
-    if paths:
+    if paths and (not args.only or {layer for layer, _ in paths} >= {3, 12, 22}):
 
         emit({'id':'epa','label':'EPA air, water & Superfund facilities','file':'epa.json','color':'#90bdf5','source':'EPA Facility Registry Service','sourceUrl':'https://www.epa.gov/frs/geospatial-data-download-service','period':'Registry snapshot '+args.retrieved,
 
@@ -353,7 +385,14 @@ def main():
 
             'caveat':'Facility program listings, not measured exposure or proof of violations. NPDES dischargers include industrial facilities and are not drinking-water service areas. One point per registry ID across included programs. Status is the source program status, not a claim that a facility is operating. Included categories are shown in the type filter.'},[p for _,p in paths],lambda:epa(paths))
 
-    (out/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    missing = set(args.only or ()) - specs.keys()
+    if missing:
+        parser.error('Missing source files for ' + ', '.join(sorted(missing)))
+    retained = [specs.pop(entry['id'], entry) for entry in catalog['overlays']]
+    catalog['overlays'] = retained + list(specs.values())
+    for file, data in prepared.items():
+        (out/file).write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+    catalog_path.write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 
 

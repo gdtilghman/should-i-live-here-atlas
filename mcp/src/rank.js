@@ -56,7 +56,9 @@ export function rankCounties(db, { measures, state, count, min_population: minPo
   if (new Set(keys).size !== keys.length) throw new Error('Each measure may appear once.');
 
   for (const key of keys) {
-    if (db.measure(key) === null) throw new Error(`Unknown measure: ${key}`);
+    const measure = db.measure(key);
+    if (measure === null) throw new Error(`Unknown measure: ${key}`);
+    if (measure.scoreEligible === false) throw new Error(`This measure is for comparison without a ranking: ${key}`);
   }
 
   for (const m of measures) {

@@ -21,8 +21,8 @@ test('the six tools exist, read-only', { skip }, () => {
 test('list_measures', { skip }, async () => {
   const { h } = handlers();
   const all = await h.list_measures({});
-  assert.equal(all.count, 73);
-  assert.equal(all.measures.length, 73);
+  assert.equal(all.count, 76);
+  assert.equal(all.measures.length, 76);
   const crime = await h.list_measures({ filter: 'crime' });
   assert.equal(crime.count, 2);
 });
@@ -43,7 +43,7 @@ test('get_county returns values with status, never invented', { skip }, async ()
   const { h } = handlers();
   const r = await h.get_county({ county: 'Los Angeles, CA' });
   assert.deepEqual(r.county, { fips: '06037', name: 'Los Angeles County', state: 'California', population: 9848406 });
-  assert.equal(r.values.length, 73);
+  assert.equal(r.values.length, 76);
   const crime = r.values.find(v => v.key === 'crime:violent-crime');
   const ref = layer('crime:violent-crime').records['06037'];
   assert.equal(crime.status, ref.status);

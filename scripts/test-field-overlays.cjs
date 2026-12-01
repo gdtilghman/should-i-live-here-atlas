@@ -15,9 +15,10 @@ const catalog = load('catalog.json');
 const entry = (id) => catalog.overlays.find((o) => o.id === id);
 
 test('the three overlays are registered after the older ones, which keep their dates', () => {
-  assert.deepEqual(catalog.overlays.map((o) => o.id).slice(-3), ['airmonitors', 'stations', 'wildfires']);
+  assert.deepEqual(catalog.overlays.map((o) => o.id).slice(7, 10), ['airmonitors', 'stations', 'wildfires']);
   assert.equal(catalog.retrieved, '2026-10-05');
-  for (const id of ['power', 'health', 'crashes', 'quakes', 'hospitals', 'epa']) assert.equal(entry(id).retrieved, '2026-10-05', id);
+  for (const id of ['crashes', 'quakes']) assert.equal(entry(id).retrieved, '2026-10-05', id);
+  for (const id of ['power', 'health', 'hospitals', 'epa', 'schools', 'libraries']) assert.equal(entry(id).retrieved, '2026-12-01', id);
   assert.equal(entry('tri').retrieved, '2026-10-20');
   for (const id of ['airmonitors', 'stations', 'wildfires']) assert.equal(entry(id).retrieved, '2026-10-28', id);
 });
