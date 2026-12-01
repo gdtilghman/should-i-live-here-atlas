@@ -34,6 +34,7 @@
     county: document.querySelector("#county-select"),
     keyboardHint: document.querySelector("#keyboard-hint"),
     controls: document.querySelector(".controls-panel"),
+    releaseShortcuts: document.querySelector("#release-shortcuts"),
     back: document.querySelector("#back-button"),
     reset: document.querySelector("#reset-button"),
     zoomControls: document.querySelector("#map-zoom-controls"),
@@ -2994,6 +2995,26 @@
     });
   }
 
+  function focusShortcut(control) {
+    const target = desktopLegend.matches ? control : elements.map;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+  }
+
+  function attachMeasureShortcuts(shortcuts) {
+    for (const button of shortcuts.querySelectorAll("[data-measure]")) {
+      const { family, measure } = button.dataset;
+      if (!app.data[family]?.datasets.some(dataset => dataset.id === measure)) continue;
+      button.disabled = false;
+      button.addEventListener("click", () => {
+        app.selectedDatasetIds[family] = measure;
+        elements.family.value = family;
+        changeFamily();
+        focusShortcut(elements.measure);
+      });
+    }
+  }
+
   function changeMeasure() {
     if (app.family === "cancer") {
       app.cancerId = elements.measure.value;
@@ -3175,6 +3196,9 @@
 
   async function init() {
     attachEvents();
+    const release = elements.releaseShortcuts;
+    const activeRelease = release && Date.now() < Date.parse(release.dataset.expires) ? release : null;
+    if (activeRelease) activeRelease.hidden = false;
     elements.rankingMore.addEventListener("click", () => {
       rankingCache.limit += RANKING_PAGE;
       renderRankingReport();
@@ -3210,6 +3234,8 @@
       renderBaseMap();
       placeOverlays = window.AtlasOverlays?.create({
         svg: elements.map,
+        releaseShortcuts: activeRelease,
+        focusShortcut,
         state: () => app.stateFips,
         family: () => app.family,
         cancelGesture: cancelMapGesture,
@@ -3235,6 +3261,7 @@
       });
       renderAllText();
       elements.message.hidden = true;
+      if (activeRelease) attachMeasureShortcuts(activeRelease);
       announce(`The map loaded ${app.geo.features.length.toLocaleString()} county boundaries. It shows ${metricTitle(activeDataset())}. ${activeScaleAnnouncement(activeDataset())}`);
     } catch (error) {
       showError(error);
