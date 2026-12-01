@@ -115,10 +115,19 @@ test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, as
 
   const comparison = await h.compare_counties({
     counties: ['09110', 'Greater Bridgeport Planning Region, Connecticut'],
-    measures: ['community:owner-cost-burden', 'traffic:deaths-2019-2023'],
+    measures: ['community:owner-cost-burden', 'traffic:deaths-2019-2023', 'cancer:001', 'climate:warm-nights-70f'],
   });
   assert.equal(comparison.rows[0].values[0].status, 'available');
-  assert.match(comparison.rows[1].values[1].reason, /crash locations/);
+  assert.equal(comparison.rows[1].values[0].value, 8.7);
+  assert.equal(comparison.rows[1].values[1].value, 6.6);
+  assert.match(comparison.rows[2].values[1].reason, /former counties/);
+  assert.equal(comparison.rows[3].values[1].value, 6.4);
+  const disasters = await h.compare_counties({
+    counties: ['09110', '09120'], measures: ['disasters:hazard-flood', 'disasters:declarations'],
+  });
+  assert.equal(disasters.rows[0].values[0].value, 0);
+  assert.match(disasters.rows[1].values[0].reason, /covered only part/);
+  assert.equal(disasters.rows[1].values[1].value, 11);
 
   const ranked = await h.rank_counties({
     state: 'CT', measures: [{ key: 'employment:unemployment-rate' }], min_population: 100000,

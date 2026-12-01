@@ -2889,8 +2889,8 @@
     if (app.family === "air") return "Model estimates of long-term fine particle pollution where people live. The values average 2020–2022. They are not daily air quality. They are not anyone's personal exposure.";
     if (app.family === "wildfire") return "National ranks from a USDA Forest Service model. The value is a rank from 0 to 100. It is not a probability of fire or a loss amount.";
     if (app.family === "water") return "Share of people on community water systems whose system had a health-based violation in 2023–2025. One large system can decide a county, and private wells are not covered.";
-    if (app.family === "traffic") return "Deaths in crashes on the county's roads per 100,000 residents, 2019–2023. It includes people passing through, so it is not a resident's own risk.";
-    if (app.family === "climate") return "A 30-year climate average for the whole county. It is not a value for one place in the county. It is not a forecast.";
+    if (app.family === "traffic") return "Deaths in road crashes in the selected area per 100,000 residents a year, 2019–2023. This includes people passing through, so it is not a resident's own risk.";
+    if (app.family === "climate") return "A 30-year climate average for the whole area. It is not a value for any one location or a forecast.";
     if (app.family === "storms") return "Storm reports a year per 1,000 square miles, 2006–2025. More reports come in where more people live. Winter, heat and high-wind storms are not counted. It is not a forecast.";
     if (app.family === "crime") return "Crimes reported to police per 100,000 residents, 2023–2025. Many crimes are never reported. Counties with too little reporting show as unavailable. The FBI advises against ranking places with these data.";
     return "Model estimates for county hazards describe a scenario from the source. They are not a forecast for one property.";
