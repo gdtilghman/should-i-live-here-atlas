@@ -23,7 +23,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-FAMILIES = ("cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime")
+FAMILIES = ("cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime", "food")
 
 # The invariant this schema exists to protect. A missing, suppressed,
 # policy-withheld or not-applicable reading must never be confused with a real

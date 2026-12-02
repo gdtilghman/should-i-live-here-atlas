@@ -35,6 +35,8 @@ const SYNONYM_GROUPS = [
   },
   { words: ['rent burden'], keys: ['community:rent-burden'], proxy: false },
   { words: ['rent'], keys: ['community:median-rent'], proxy: true },
+  { words: ['food access', 'SNAP retailer access'], keys: ['food:without-vehicle-over-one-road-mile'], proxy: false },
+  { words: ['broadband units', 'serviceable unit broadband', 'residential broadband units'], keys: ['broadband:units-without-100-20'], proxy: false },
   { words: ['internet', 'broadband'], keys: ['broadband:without-100-20'], proxy: false },
   { words: ['cancer'], keys: ['cancer:001'], proxy: false },
   { words: ['violent crime'], keys: ['crime:violent-crime'], proxy: false },

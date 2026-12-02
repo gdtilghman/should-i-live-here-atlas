@@ -21,8 +21,8 @@ test('the six tools exist, read-only', { skip }, () => {
 test('list_measures', { skip }, async () => {
   const { h } = handlers();
   const all = await h.list_measures({});
-  assert.equal(all.count, 76);
-  assert.equal(all.measures.length, 76);
+  assert.equal(all.count, 78);
+  assert.equal(all.measures.length, 78);
   const crime = await h.list_measures({ filter: 'crime' });
   assert.equal(crime.count, 2);
 });
@@ -39,11 +39,26 @@ test('find_measure logs only what the atlas lacks', { skip }, async () => {
   assert.equal(logged.length, 1, 'a full match logs nothing');
 });
 
+test('food and unit-based broadband are discoverable and preserve point values', { skip }, async () => {
+  const { h } = handlers();
+  const result = await h.find_measure({ terms: ['food access', 'broadband units', 'broadband'] });
+  assert.deepEqual(result.matches.map(row => row.keys), [
+    ['food:without-vehicle-over-one-road-mile'], ['broadband:units-without-100-20'], ['broadband:without-100-20'],
+  ]);
+  const comparison = await h.compare_counties({
+    counties: ['06037', '36103'],
+    measures: ['food:without-vehicle-over-one-road-mile', 'broadband:units-without-100-20'],
+  });
+  assert.equal(comparison.rows[0].values[0].status, 'available');
+  assert.equal(comparison.rows[0].values[1].value, null);
+  assert.equal(comparison.rows[1].values[0].value, 3.1356857);
+});
+
 test('get_county returns values with status, never invented', { skip }, async () => {
   const { h } = handlers();
   const r = await h.get_county({ county: 'Los Angeles, CA' });
   assert.deepEqual(r.county, { fips: '06037', name: 'Los Angeles County', state: 'California', population: 9848406 });
-  assert.equal(r.values.length, 76);
+  assert.equal(r.values.length, 78);
   const crime = r.values.find(v => v.key === 'crime:violent-crime');
   const ref = layer('crime:violent-crime').records['06037'];
   assert.equal(crime.status, ref.status);
@@ -101,7 +116,7 @@ test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, as
   assert.equal(region.county.name, 'Capitol Planning Region');
   assert.equal(region.county.fips, '09110');
   assert.equal(region.county.population, 969029);
-  assert.equal(region.values.length, 76);
+  assert.equal(region.values.length, 78);
   const measures = new Map(region.values.map(row => [row.key, row]));
   assert.equal(measures.get('employment:unemployment-rate').value, 4.1);
   assert.equal(measures.get('cancer:001').value, null);

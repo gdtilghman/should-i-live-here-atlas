@@ -99,13 +99,13 @@
 
   const app = {
     geo: null,
-    data: { cancer: null, disasters: null, community: null, hazards: null, healthcare: null, employment: null, broadband: null, places: null, air: null, wildfire: null, water: null, traffic: null, climate: null, storms: null, crime: null },
+    data: { cancer: null, disasters: null, community: null, hazards: null, healthcare: null, employment: null, broadband: null, places: null, air: null, wildfire: null, water: null, traffic: null, climate: null, storms: null, crime: null, food: null },
     family: "cancer",
     cancerId: "001",
     sexId: "0",
     cancerView: "incidence",
     disasterId: "declarations",
-    selectedDatasetIds: { community: "", hazards: "", healthcare: "", employment: "", broadband: "", places: "", air: "", wildfire: "", water: "", traffic: "", climate: "", storms: "", crime: "" },
+    selectedDatasetIds: { community: "", hazards: "", healthcare: "", employment: "", broadband: "", places: "", air: "", wildfire: "", water: "", traffic: "", climate: "", storms: "", crime: "", food: "" },
     recipe: [],
     compositeResult: null,
     compositeDataset: null,
@@ -295,7 +295,7 @@
   }
   const OUTLIER_COLOR = "#7c3aed";
   // Families whose values are plain numbers rather than cancer rates.
-  const GENERIC_FAMILIES = new Set(["community", "hazards", "healthcare", "climate", "places", "air", "wildfire", "water", "traffic", "storms", "crime"]);
+  const GENERIC_FAMILIES = new Set(["community", "hazards", "healthcare", "climate", "places", "air", "wildfire", "water", "traffic", "storms", "crime", "food"]);
   const RECIPE_STORAGE_KEY = "atlas-composite-recipe-v1";
   const RECIPE_VERSION = 1;
   const NORMALIZATION_POLICY = "national-minmax-3iqr-v1";
@@ -315,6 +315,7 @@
     climate: "Climate",
     storms: "Severe storms",
     crime: "Crime",
+    food: "Food access",
     composite: "My priorities"
   };
 
@@ -358,6 +359,10 @@
     return collection.datasets.find(dataset => dataset.id === id) || collection.datasets[0] || null;
   }
 
+  function usesServiceableUnits(dataset) {
+    return dataset?.denominator === "serviceableUnits";
+  }
+
   function sourceRecord(fips) {
     const dataset = activeDataset();
     return dataset?.records?.[fips] || null;
@@ -397,6 +402,7 @@
   function metricValueFormat(value) {
     if (!Number.isFinite(value)) return "—";
     if (isCompositeView()) return new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+    if (app.family === "broadband" && usesServiceableUnits(activeDataset())) return genericValueFormat(value);
     if (!isTrendView()) return familyValueFormat(value);
     return new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
   }
@@ -564,7 +570,7 @@
 
   function allCompositeChoices() {
     const choices = new Map();
-    ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
+    ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime", "food"].forEach(family => {
       (app.data[family]?.datasets || []).forEach(dataset => {
         if (dataset.scoreEligible === false) return;
         const key = selectedDatasetKey(family, dataset);
@@ -727,7 +733,7 @@
     const choices = allCompositeChoices();
     const selected = new Set(app.recipe.map(item => item.key));
     elements.recipeAdd.replaceChildren();
-    ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
+    ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime", "food"].forEach(family => {
       const available = [...choices.values()].filter(choice => choice.family === family && !selected.has(choice.key));
       if (!available.length) return;
       const group = document.createElement("optgroup");
@@ -2469,11 +2475,14 @@
         : `${statusLabel(component)} · ${componentFamily === "healthcare" && component.status === "not_designated" ? statusExplanation(component) : component.reason || "No numeric value"}`;
       item.append(meta);
       if (componentFamily === "broadband") {
-        const source = datasetForKey(component.key)?.[1]?.records?.[app.countyFips];
+        const layer = datasetForKey(component.key)?.[1];
+        const source = layer?.records?.[app.countyFips];
+        const basis = usesServiceableUnits(layer) ? "serviceable units" : "residents";
+        const format = usesServiceableUnits(layer) ? genericValueFormat : valueFormat;
         const broadbandNote = document.createElement("p");
         broadbandNote.className = "status-note";
         broadbandNote.textContent = isAvailable(source)
-          ? `Reported access at 100/20 Mbps: ${Number.isFinite(source.sourceAccessPercent) ? `${familyValueFormat(source.sourceAccessPercent, "broadband")}%` : "Not supplied"} of residents · displayed gap: ${Number.isFinite(source.value) ? `${familyValueFormat(source.value, "broadband")}%` : "Unavailable"} of residents. The gap is 100% minus reported access.`
+          ? `Reported access at 100/20 Mbps: ${format(source.sourceAccessPercent)}% of ${basis} · displayed gap: ${format(source.value)}% of ${basis}. The gap is 100% minus reported access.`
           : statusExplanation(source);
         item.append(broadbandNote);
       }
@@ -2585,9 +2594,17 @@
         ? [
             ["Status", statusLabel(record)],
             ["Period", displayPeriod(dataset)],
-            ["Reported access at 100/20 Mbps", Number.isFinite(record?.sourceAccessPercent) ? `${metricValueFormat(record.sourceAccessPercent)}% of population` : "Unavailable"],
-            ["Without reported access, calculated", isAvailable(record) && Number.isFinite(record?.value) ? `${metricValueFormat(record.value)}% of population` : "Unavailable"],
+            ["Reported access at 100/20 Mbps", Number.isFinite(record?.sourceAccessPercent) ? `${metricValueFormat(record.sourceAccessPercent)}% of ${usesServiceableUnits(dataset) ? "serviceable units" : "population"}` : "Unavailable"],
+            ["Without reported access, calculated", isAvailable(record) ? `${metricValueFormat(record.value)}% of ${usesServiceableUnits(dataset) ? "serviceable units" : "population"}` : "Unavailable"],
+            ...(usesServiceableUnits(dataset) ? [["FCC serviceable units", Number.isFinite(record?.serviceableUnits) ? record.serviceableUnits.toLocaleString() : "Unavailable"]] : []),
             ["Calculation", "100% − reported access"]
+          ]
+      : app.family === "food"
+        ? [
+            ["Status", statusLabel(record)],
+            ["Retailer locations", displayPeriod(dataset)],
+            ["Estimated occupied homes meeting both conditions", Number.isFinite(record?.estimatedLowAccessHousingUnits) ? record.estimatedLowAccessHousingUnits.toLocaleString() : "Unavailable"],
+            ["Occupied homes (2020 Census)", Number.isFinite(record?.occupiedHousingUnits) ? record.occupiedHousingUnits.toLocaleString() : "Unavailable"]
           ]
       : app.family === "places"
         ? [
@@ -2884,6 +2901,8 @@
     if (app.family === "community") return "County estimates describe local conditions. They do not determine one household's experience.";
     if (app.family === "healthcare") return "An administrative priority score for placing clinicians. It is not a measured count of doctors. It is not anyone's personal access to care.";
     if (app.family === "employment") return "The share of county residents who are unemployed and available for work. The value uses where people live. It is not job openings. It is not one person's chance of employment.";
+    if (app.family === "food") return "Estimated share of occupied homes that lack a vehicle and are more than one road mile from a SNAP-authorized retailer.";
+    if (app.family === "broadband" && usesServiceableUnits(activeDataset())) return "The share of FCC serviceable units without reported residential fixed terrestrial access at 100/20 Mbps or faster.";
     if (app.family === "broadband") return "The share of residents who do not have reported access to fixed land-based broadband at 100/20 Mbps or faster. The value shows advertised availability. It is not measured speed, reliability, price, or a guarantee at an address.";
     if (app.family === "places") return "CDC model estimates for adults, adjusted for age. They are not a count. They are not your personal risk. The CDC advises against ranking counties with these values.";
     if (app.family === "air") return "Model estimates of long-term fine particle pollution where people live. The values average 2020–2022. They are not daily air quality. They are not anyone's personal exposure.";
@@ -2931,7 +2950,7 @@
       elements.methodDetail.textContent = `Each county with a score shows the highest priority score among its designated shortage areas. A shortage area can cover the whole county or only part of it. The highest score can come from a part-county area even when a whole-county area exists. Areas proposed for withdrawal are counted separately. They do not count in the score. A county with no shortage area gets no score. This does not prove that access to care is good. Connecticut uses planning-region designations. ${scaleMethod}`;
     } else if (app.family === "employment") {
       elements.methodDetail.textContent = `This map shows the published BLS unemployment rate for each county. The rate is the share of residents who are unemployed and available for work. It uses where people live. It is not seasonally adjusted. The 2025 value is an 11-month average. It excludes October 2025 because of the federal government shutdown. It is not fully comparable with yearly averages for other years. It is not a count of job openings. It is not an estimate of one person's chance of employment. Connecticut uses the planning-region rates. ${scaleMethod}`;
-    } else if (app.family === "broadband") {
+    } else if (app.family === "broadband" && !usesServiceableUnits(dataset)) {
       elements.methodDetail.textContent = `The value is the share of residents without reported broadband at 100/20 Mbps or faster. It counts wired and fixed wireless service. Satellite does not count. The site calculates the value as 100% minus the share with reported access. The measurement is from June 2024. The FCC released it in 2025. That is not a newer measurement. Advertised access is not measured speed, reliability, price or use. It is not a promise for one address. County details keep the source values. The source gives no resident counts and no likely range. ${scaleMethod}`;
     } else {
       elements.methodDetail.textContent = `${dataset?.note || collection?.note || "This county layer uses the source definition and period shown."} Values can be uncertain. They do not describe every household or property. ${scaleMethod}`;
@@ -2946,7 +2965,7 @@
       : app.family === "disasters"
         ? "FEMA OpenFEMA"
         : dataset?.source || collection?.source || FAMILY_LABELS[app.family];
-    const notes = [...new Set([dataset?.note, collection?.note].filter(Boolean))];
+    const notes = [...new Set([dataset?.note, usesServiceableUnits(dataset) ? null : collection?.note].filter(Boolean))];
     elements.sourceStatus.textContent = [sourceName, displayPeriod(dataset), app.geo?.source, ...notes].filter(Boolean).join(" · ") || "Source details unavailable.";
     const sourceUrl = sourceUrlForDataset(collection, dataset);
     if (sourceUrl) {
@@ -3213,7 +3232,7 @@
 
   function updateFamilyOptions() {
     const failures = [];
-    ["community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
+    ["community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime", "food"].forEach(family => {
       const option = elements.family.querySelector(`option[value="${family}"]`);
       if (!option) return;
       const loaded = Boolean(app.data[family]?.datasets?.length);
@@ -3252,7 +3271,7 @@
         throw new Error("The map and data versions do not match.");
       }
       app.geo = { ...geo, features: geo.features.map(normalizeForD3) };
-      ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime"].forEach(family => {
+      ["cancer", "disasters", "community", "hazards", "healthcare", "employment", "broadband", "places", "air", "wildfire", "water", "traffic", "climate", "storms", "crime", "food"].forEach(family => {
         const entry = manifest.families[family];
         if (entry?.datasets?.length) app.data[family] = entry;
         else app.optionalErrors[family] = new Error(`The manifest lists no datasets for ${family}.`);

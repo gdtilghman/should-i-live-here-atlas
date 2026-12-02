@@ -350,6 +350,9 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         payload, audit = build_data(args.source, args.metadata, args.acquisition, args.geo)
+        if args.out.exists():
+            previous = json.loads(args.out.read_text(encoding="utf-8"))
+            payload["datasets"].extend(row for row in previous["datasets"] if row["id"] == "units-without-100-20")
         write_atomic(args.out, payload)
     except PreparationError as exc:
         print(f"broadband preparation failed: {exc}", file=sys.stderr)

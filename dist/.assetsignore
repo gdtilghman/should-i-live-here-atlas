@@ -10,6 +10,7 @@ data/community.json
 data/crime.json
 data/disasters.json
 data/employment.json
+data/food.json
 data/hazards.json
 data/healthcare.json
 data/places.json

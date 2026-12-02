@@ -8,14 +8,14 @@ const db = skip ? null : loadData(packedInput());
 test('measures and counties load', { skip }, () => {
   assert.equal(db.countyCount, 3108);
   assert.equal(db.counties.length, 3108);
-  assert.equal(db.measures.length, 76);
+  assert.equal(db.measures.length, 78);
   assert.equal(db.measure('crime:violent-crime').title, 'Violent crime');
   assert.equal(db.measure('nope:nothing'), null);
 });
 
 test('listMeasures gives labels, counts and an optional filter', { skip }, () => {
   const all = db.listMeasures();
-  assert.equal(all.length, 76);
+  assert.equal(all.length, 78);
   const first = all[0];
   assert.deepEqual(Object.keys(first).sort(), ['available', 'direction', 'family', 'key', 'label', 'period', 'scoreEligible', 'title', 'unit'].sort());
   assert.equal(all.find(m => m.key === 'cancer:001').label, 'All Cancer Sites · Both sexes');
