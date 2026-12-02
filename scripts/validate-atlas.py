@@ -12,7 +12,7 @@ geo = json.loads((data / 'counties.geojson').read_text(encoding='utf-8'))
 ids = [f['properties']['fips'] for f in geo['features']]
 assert len(ids) == len(set(ids)) == (3108 if geo.get('geographyVersion') == 'ct-2023' else 3107)
 report = {}
-for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime'):
+for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime', 'food'):
     file = data / f'{family}.json'
     if not file.exists():
         report[family] = {'present': False}
@@ -30,7 +30,7 @@ for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'emp
             if record['status'] == 'available':
                 assert isinstance(value, (int,float)) and not isinstance(value,bool) and math.isfinite(value), (family,fips,'nonfinite')
                 assert value >= 0, (family,fips,'negative source value')
-                if family == 'employment':
+                if family in ('employment', 'food'):
                     assert value <= 100, (family,fips,'rate outside 0-100')
                 available += 1
             else:
@@ -53,14 +53,14 @@ for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'emp
                     assert abs(record['value'] + source_access - 100) <= 1e-9, (family,fips,'derived gap parity')
             if record.get('moe') is not None:
                 assert math.isfinite(record['moe']) and record['moe'] >= 0
-        if family in ('community','hazards','healthcare','climate','places','storms','crime'):
+        if family in ('community','hazards','healthcare','climate','places','storms','crime','food'):
             assert dataset.get('sourceUrl','').startswith('https://')
             assert dataset.get('direction') in ('higher-worse','higher-better')
         if family == 'employment':
             assert dataset.get('sourceUrl','').startswith('https://'), (family, dataset['id'], 'sourceUrl')
             assert dataset.get('direction') == 'higher-worse', (family, dataset['id'], 'direction')
         if family == 'broadband':
-            assert dataset['id'] == 'without-100-20', (family, dataset['id'], 'dataset id')
+            assert dataset['id'] in {'without-100-20', 'units-without-100-20'}, (family, dataset['id'], 'dataset id')
             assert dataset.get('sourceUrl','').startswith('https://'), (family, dataset['id'], 'sourceUrl')
             assert dataset.get('direction') == 'higher-worse', (family, dataset['id'], 'direction')
         if family == 'places':

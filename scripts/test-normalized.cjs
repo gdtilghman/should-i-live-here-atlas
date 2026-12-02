@@ -19,7 +19,7 @@ const normalizedPath = path.join(dataDir, 'normalized.json');
 const composite = require(path.join(root, 'dist', 'composite.js'));
 
 const skip = fs.existsSync(normalizedPath) ? false : 'run scripts/build-normalized.py first';
-const FAMILIES = ['cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime'];
+const FAMILIES = ['cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime', 'food'];
 
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -52,7 +52,7 @@ test('the Python scale statistics match the browser', { skip }, () => {
       datasets++;
     }
   }
-  assert.strictEqual(datasets, 76, `expected 76 datasets, compared ${datasets}`);
+  assert.strictEqual(datasets, 78, `expected 78 datasets, compared ${datasets}`);
 });
 
 test('every county score matches the browser', { skip }, () => {
@@ -89,9 +89,9 @@ test('every county score matches the browser', { skip }, () => {
 
   assert.deepStrictEqual(failures.slice(0, 5), [],
     `${failures.length} records disagree with the browser`);
-  assert.strictEqual(records, 236132, `expected 236,132 records, compared ${records}`);
+  assert.strictEqual(records, 242346, `expected 242,346 records, compared ${records}`);
   // Available values and the 3,497 explicitly designated best cases.
-  assert.strictEqual(scored, 228944, `expected 228,944 scaled records, saw ${scored}`);
+  assert.strictEqual(scored, 235151, `expected 235,151 scaled records, saw ${scored}`);
 });
 
 test('an unavailable record scores null, never zero', { skip }, () => {
@@ -135,7 +135,8 @@ test('an unavailable record scores null, never zero', { skip }, () => {
   // Connecticut counties that BLS and CDC PLACES report as planning regions,
   // and 54 air counties unavailable (49 missing, 5 without population-weighted values).
   // Plus 1,824 crime records in counties under the 80% reporting rule.
-  assert.strictEqual(checked, 7188, `expected 7,188 unscored records, saw ${checked}`);
+  // Plus seven food access records with missing or invalid source estimates.
+  assert.strictEqual(checked, 7195, `expected 7,195 unscored records, saw ${checked}`);
   assert.deepStrictEqual(assumed, { 'hazards:nri-hurricane': 717, 'hazards:nri-coastal-flooding': 2639, 'hazards:nri-ice-storm': 141 },
     'only hurricane, coastal flooding and ice storm may treat not-applicable as a best case');
 });

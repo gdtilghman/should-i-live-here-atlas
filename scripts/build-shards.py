@@ -20,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-FAMILIES = ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime')
+FAMILIES = ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'employment', 'broadband', 'places', 'air', 'wildfire', 'water', 'traffic', 'climate', 'storms', 'crime', 'food')
 
 # Keys that belong to the dataset, not to a single county record.
 RECORD_KEY = 'records'

@@ -41,6 +41,7 @@ SOURCES = {
 GAPS = {
     "cancer": "The pinned NCI/CDC cancer release uses Connecticut’s former counties. Rates and trends need published planning-region data or age-specific counts that support the same calculations.",
     "broadband": "The pinned FCC source reports Connecticut’s former counties. A planning-region estimate needs the same service definition and resident counts.",
+    "food": "The USDA estimates have no direct planning-region match in this release.",
     "air": "The pinned CDC source reports population-weighted values for Connecticut’s former counties. Planning-region values need equivalent tract or grid estimates and population weights.",
     "water": "The pinned water data cannot assign each public water system’s served population to the planning regions.",
     "storms": "The historical storm series counts county reports. Connecticut planning-region counts need an audited rule for reports that cross the new boundaries.",
@@ -326,8 +327,9 @@ def migrate_families(regional, baseline, scratch, notes):
             if family in READY:
                 incoming = regional[family][identifier]
             else:
-                incoming = {code: {"status": "unavailable", "value": None, "reason": GAPS[family]} for code in REGIONS}
-                dataset["connecticutGap"] = GAPS[family]
+                gap = dataset.get("connecticutGap") or GAPS[family]
+                incoming = {code: {"status": "unavailable", "value": None, "reason": gap} for code in REGIONS}
+                dataset["connecticutGap"] = gap
             assert set(incoming) == REGIONS
             assert all(bool(row.get("reason")) for row in incoming.values() if row["status"] != "available")
             dataset["records"] = {**{k: v for k, v in original.items() if k not in LEGACY}, **incoming}
@@ -350,7 +352,7 @@ def migrate_families(regional, baseline, scratch, notes):
             dataset["min"], dataset["max"] = min(nums), max(nums)
             audit[family][identifier] = dict(sorted(Counter(r["status"] for r in incoming.values()).items()))
         write(scratch / f"{family}.json", payload)
-    assert sum(map(len, audit.values())) == 76
+    assert sum(map(len, audit.values())) == 78
     assert sum(len(audit[key]) for key in READY) == 55
     return shards, audit
 

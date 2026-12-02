@@ -139,7 +139,7 @@ in [mcp/](mcp/).
 
 ## Data
 
-The atlas has 76 county measures in 15 families. Each layer shows its source,
+The atlas has 78 county measures in 16 families. Each layer shows its source,
 period and cautions in the app. [LICENSE-DATA.md](LICENSE-DATA.md) lists the
 full terms for each source. The `docs/*-source-audit.md` files record how each
 source was checked.
@@ -152,7 +152,8 @@ source was checked.
 | Housing and commute | 5 | US Census Bureau American Community Survey, 2020-2024 |
 | Primary care shortage | 1 | HRSA Health Professional Shortage Areas |
 | Unemployment | 1 | BLS Local Area Unemployment Statistics, 2025 |
-| Broadband access gap | 1 | FCC Connect2Health, Broadband Data Collection |
+| Broadband access gap | 2 | FCC Connect2Health resident-weighted June 2024 and FCC National Broadband Map unit-based June 2026 |
+| Food access | 1 | USDA SNAP retailer access, June 2025 store locations and 2020–2024 vehicle data |
 | Adult health | 15 | CDC PLACES, 2024 release (2022 BRFSS data) |
 | Air quality (PM2.5) | 1 | CDC Tracking Network, EPA Downscaler model, 2020-2022 |
 | Wildfire | 2 | USDA Forest Service, Wildfire Risk to Communities (2nd edition) |
@@ -166,6 +167,10 @@ The housing measures include the share of owners who spend at least 30% of
 their income on housing. The climate maps use 1991–2020 county averages for
 hot days, warm nights and days reaching freezing. Days reaching freezing are
 available on the map and in comparisons, and excluded from rankings.
+
+Food access estimates the share of occupied homes without a vehicle and more
+than one road mile from a SNAP-authorized retailer. The two broadband layers
+use different denominators and dates. [Source audit](docs/national-access-source-audit.md)
 
 The December refresh also updated FEMA disaster declarations and HRSA primary
 care shortages. See the [December data audit](docs/december-2026-source-audit.md)
@@ -242,7 +247,7 @@ as well as this project.
 - **Missing is not zero.** Suppressed, excluded or unavailable values stay
   empty. The app shows them apart from a true zero.
 - **Some areas have gaps.** Connecticut has planning-region data in 55 of
-  the 76 measures. Five disaster measures have partial coverage, and 21
+  the 78 measures. Five disaster measures have partial coverage, and 23
   measures, including cancer incidence, have no regional values. The map
   and MCP explain missing values. [Connecticut source audit](docs/connecticut-gap-audit.md)
 - **Some sources warn against ranking.** The CDC advises against ranking
