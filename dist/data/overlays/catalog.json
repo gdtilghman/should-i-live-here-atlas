@@ -112,20 +112,21 @@
     },
     {
       "id": "tri",
-      "label": "TRI reporting facilities (2024)",
+      "label": "EPA TRI facilities (2024)",
       "file": "tri.json",
       "color": "#ded49a",
       "source": "EPA Toxics Release Inventory",
       "sourceUrl": "https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-data-files-calendar-years-1987-present",
-      "period": "2024 reporting year; CSV retrieved 2026-10-20",
+      "period": "2024 reporting year",
       "relatedFamilies": [
         "air",
         "water",
         "cancer",
         "hazards"
       ],
-      "caveat": "Facilities submitting 2024 TRI chemical reporting forms; industry and form filters match the same report. Limited sectors, chemicals and thresholds: not every pollution source. Reporting does not establish a release, violation, measured exposure, current operating status or individual health risk. Form A is not a zero-release measurement. Counts are facilities, not toxicity.",
+      "caveat": "The release filter shows facilities reporting a positive on-site amount to air, water or land. Other reporting facilities remain available. EPA covers specified chemicals, industries and thresholds. Amounts do not measure exposure, health risk or violations.",
       "count": 21265,
+      "releaseCount": 15762,
       "retrieved": "2026-10-20"
     },
     {
