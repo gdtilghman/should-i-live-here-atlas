@@ -134,3 +134,11 @@ and interpretation limits are in [docs/tri-source-audit.md](docs/tri-source-audi
 Attribute EPA TRI; no agency logo, endorsement, exposure measurement or
 individual risk estimate is included. This does not change county-data rights
 or the treatment of private browser pins. Publication is a separate approval.
+
+## Releases timeline
+
+The timeline uses public EPA TRI Basic files and the National Cancer Institute's
+published modeled county incidence rates. The prepared files contain aggregate
+rates with credible intervals, and facility-reported chemical amounts. Credit
+EPA and NCI when reusing the relevant data. See the
+[timeline source notes](docs/release-timeline-sources.md).

@@ -46,6 +46,9 @@ no ZIP-code or neighborhood data. It has no accounts or ads.
 - Choose **Toxic chemical releases** in Map controls to show facilities that
   reported an on-site release to EPA in 2024. Open a facility to see the
   reported amounts by chemical. The place list also supports chemical names.
+- From a TRI facility, open **Explore releases and cancer over time** to pick
+  a chemical, release year, and later diagnosis year. The 2014 release view
+  has five modeled annual maps. Incomplete windows are gray. [Timeline sources](docs/release-timeline-sources.md).
 - Use **Add a pin** to mark your own places. Pins stay in your browser only.
   The site does not send them anywhere.
 - Use the **Night view** button to switch from the default light "Weather

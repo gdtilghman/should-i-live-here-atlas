@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e1a2b">
+  <title>Releases and cancer over time | Should I Live Here?</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./release-timeline.css">
+  <script src="./vendor/d3.min.js" defer></script>
+  <script src="./geometry-decode.js?v=ct-2023" defer></script>
+  <script src="./release-timeline.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./">Should I Live Here?</a>
+    <a href="./">← Back to Atlas</a>
+  </header>
+  <main class="explorer">
+    <header class="intro">
+      <h1>Releases and cancer over time</h1>
+      <p>Choose a reported release, then select a diagnosis year to compare county cancer rates.</p>
+    </header>
+
+    <aside class="release-panel" aria-labelledby="release-title">
+      <h2 id="release-title">Reported on-site release</h2>
+      <div class="release-field">
+        <label for="release-year">Release year</label>
+        <select id="release-year" disabled></select>
+      </div>
+      <div class="release-field">
+        <label for="release-chemical">Chemical</label>
+        <select id="release-chemical" disabled></select>
+      </div>
+      <div class="release-field">
+        <label for="release-state">Map area</label>
+        <select id="release-state" disabled></select>
+      </div>
+      <div class="release-field">
+        <label for="release-facility">Reporting facility</label>
+        <select id="release-facility" disabled></select>
+      </div>
+      <p id="release-readout" class="release-readout" role="status">Loading EPA reports…</p>
+    </aside>
+
+    <section class="incidence-panel" aria-labelledby="incidence-title">
+      <header class="map-header">
+        <h2 id="incidence-title">County cancer incidence</h2>
+        <p id="incidence-cohort">Age-adjusted cases per 100,000 people per year</p>
+      </header>
+      <fieldset class="follow-up">
+        <legend id="window-title">Five years after the release</legend>
+        <div id="diagnosis-years" class="year-buttons"></div>
+      </fieldset>
+      <p class="coverage" id="incidence-coverage" role="status">Loading county map…</p>
+      <button class="lookback" id="annual-example" type="button" hidden>Open the 2015–2019 annual map</button>
+      <svg id="incidence-map" viewBox="0 0 840 490" role="img" aria-labelledby="map-title map-desc">
+        <title id="map-title">County cancer incidence and EPA reporting facilities</title>
+        <desc id="map-desc">Gray counties lack a complete five-year window. Use the county list below for the current number and confidence interval.</desc>
+        <g id="county-shapes"></g>
+        <g id="release-locations"></g>
+      </svg>
+      <ul class="legend" aria-label="Map color and symbol legend">
+        <li><span class="swatch rate-1"></span> Under 350</li>
+        <li><span class="swatch rate-2"></span> 350 to &lt;425</li>
+        <li><span class="swatch rate-3"></span> 425 to &lt;500</li>
+        <li><span class="swatch rate-4"></span> 500 to &lt;575</li>
+        <li><span class="swatch rate-5"></span> 575 or more</li>
+        <li><span class="swatch unavailable"></span> Incomplete or unavailable</li>
+        <li><span class="swatch facility"></span> Reporting facility</li>
+      </ul>
+      <div class="county-inspector">
+        <label for="incidence-county">Inspect a county</label>
+        <select id="incidence-county" disabled></select>
+        <p id="county-incidence" role="status"></p>
+      </div>
+    </section>
+
+    <footer class="sources">
+      <p>Facility totals cover reported on-site releases to air, water and land. Cancer incidence reflects where people lived when diagnosed. Five years is a comparison window. These data cannot establish exposure or cause.</p>
+      <p><a href="https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-data-files-calendar-years-1987-present">EPA Toxics Release Inventory</a> · <a href="https://gis.cancer.gov/timeseries/">NCI modeled annual rates</a> · <a href="https://statecancerprofiles.cancer.gov/">NCI/CDC pooled rates</a></p>
+    </footer>
+    <noscript><p>Enable JavaScript to use the release and diagnosis year selectors.</p></noscript>
+  </main>
+</body>
+</html>

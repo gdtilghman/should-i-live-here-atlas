@@ -102,6 +102,13 @@
           }
           details.append(node('h5', `Reported on-site releases in ${p.date}`),
             node('p', 'One amount per EPA Form R report. Off-site transfers are excluded.'), amounts);
+          const comparison = node('a', 'Explore releases and cancer over time');
+          comparison.href = './release-timeline.html?' + new URLSearchParams({
+            release: p.date, state: p.state, facility: p.id, chemical: p.releases[0].chemical
+          });
+          const linkLine = node('p');
+          linkLine.append(comparison);
+          details.append(linkLine);
         } else {
           details.append(node('p', 'This snapshot lists no positive on-site amount for this facility.'));
         }
