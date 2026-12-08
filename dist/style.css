@@ -958,12 +958,15 @@ html[data-skin="weather"] .brand-panel .quiet-button[aria-pressed="true"] { bord
 }
 
 .release-shortcut-buttons { display: flex; flex-wrap: wrap; gap: .375rem; }
+.release-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .release-summary { margin: 0; color: #dce9f8; font-size: .8125rem; line-height: 1.4; }
 .release-earlier { margin: 0; border: 0; padding: 0; color: #dce9f8; font-size: .8125rem; }
 .release-earlier summary { inline-size: fit-content; padding-block: .3rem; cursor: pointer; }
 .release-earlier[open] summary { margin-bottom: .35rem; }
 
-.release-shortcut-buttons button {
+.release-shortcut-buttons :is(button, a), .release-dismiss {
+  display: inline-flex;
+  align-items: center;
   min-block-size: 2rem;
   border: 1px solid #647e9a;
   border-radius: 5px;
@@ -973,10 +976,12 @@ html[data-skin="weather"] .brand-panel .quiet-button[aria-pressed="true"] { bord
   font-size: .8125rem;
   font-weight: 750;
   line-height: 1.25;
+  text-decoration: none;
 }
 
-.release-shortcut-buttons button:hover:not(:disabled) { border-color: #a8caed; background: #294561; }
-.release-shortcut-buttons button span { margin-inline-start: .2em; color: #adcbeb; }
+.release-dismiss { background: transparent; }
+.release-shortcut-buttons :is(button, a):hover:not(:disabled), .release-dismiss:hover { border-color: #a8caed; background: #294561; }
+.release-shortcut-buttons span { margin-inline-start: .3em; color: #adcbeb; }
 
 .brand-panel:has(> #release-shortcuts:not([hidden])) .view-actions {
   grid-column: 2;
@@ -1004,5 +1009,5 @@ html[data-skin="weather"] .brand-panel .quiet-button[aria-pressed="true"] { bord
 }
 
 @media (max-width: 760px) {
-  .release-shortcut-buttons button, .release-earlier summary { min-block-size: 2.75rem; }
+  .release-shortcut-buttons :is(button, a), .release-dismiss, .release-earlier summary { min-block-size: 2.75rem; }
 }

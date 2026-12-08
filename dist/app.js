@@ -3071,6 +3071,24 @@
     }
   }
 
+  function showReleaseShortcuts() {
+    const release = elements.releaseShortcuts;
+    if (!release) return null;
+    const storageKey = `silh.dismissed-announcement.${release.dataset.announcement}`;
+    try {
+      if (localStorage.getItem(storageKey) === "1") return null;
+    } catch (_) {
+      // Browsers with storage disabled can still read and dismiss the notice.
+    }
+    release.hidden = false;
+    release.querySelector("#dismiss-release-shortcuts").addEventListener("click", () => {
+      try { localStorage.setItem(storageKey, "1"); } catch (_) {}
+      release.hidden = true;
+      elements.reset.focus({ preventScroll: true });
+    });
+    return release;
+  }
+
   function changeMeasure() {
     if (app.family === "cancer") {
       app.cancerId = elements.measure.value;
@@ -3252,9 +3270,7 @@
 
   async function init() {
     attachEvents();
-    const release = elements.releaseShortcuts;
-    const activeRelease = release && Date.now() < Date.parse(release.dataset.expires) ? release : null;
-    if (activeRelease) activeRelease.hidden = false;
+    const activeRelease = showReleaseShortcuts();
     elements.rankingMore.addEventListener("click", () => {
       rankingCache.limit += RANKING_PAGE;
       renderRankingReport();

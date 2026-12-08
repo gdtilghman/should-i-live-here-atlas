@@ -7,7 +7,7 @@
     <title>Should I Live Here: county data atlas</title>
     <link rel="icon" href="data:,">
     <link rel="preload" href="./vendor/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./style.css?v=ct-2023">
+    <link rel="stylesheet" href="./style.css?v=release-announcement">
     <script>
       // Weather Desk is the default look. The Night view button switches to the
       // dark Night Observatory. Read the saved choice before first paint.
@@ -41,7 +41,7 @@
     <script src="./geometry-decode.js?v=ct-2023" defer></script>
     <script src="./overlay-spatial.js" defer></script>
     <script src="./overlays.js?v=release-timeline" defer></script>
-    <script src="./app.js?v=food-broadband-2026" defer></script>
+    <script src="./app.js?v=release-announcement" defer></script>
     <script src="./terms.js" defer></script>
     <script src="./sources.js" defer></script>
   </head>
@@ -55,11 +55,15 @@
           <h1>Should I Live Here?</h1>
           <p class="lede">Compare counties side by side. The values do not tell you where to live.</p>
         </div>
-        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-expires="2027-01-01T05:00:00Z" hidden>
-          <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> New on the map</h2>
-          <p class="release-summary">Explore 2024 chemical releases reported to EPA. Food access and broadband by serviceable unit are also new.</p>
+        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-announcement="toxic-releases-timeline" hidden>
+          <div class="release-heading">
+            <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> New on the map</h2>
+            <button class="release-dismiss" type="button" id="dismiss-release-shortcuts" aria-label="Dismiss new on the map announcement">Dismiss</button>
+          </div>
+          <p class="release-summary">Explore EPA toxic releases and later county cancer rates. Food access and broadband by serviceable unit are also new.</p>
           <div class="release-shortcut-buttons">
             <button type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
+            <a href="./release-timeline.html">Cancer timeline <span aria-hidden="true">→</span></a>
             <button type="button" data-family="food" data-measure="without-vehicle-over-one-road-mile" disabled>Food access <span aria-hidden="true">→</span></button>
             <button type="button" data-family="broadband" data-measure="units-without-100-20" disabled>Broadband by unit <span aria-hidden="true">→</span></button>
           </div>
