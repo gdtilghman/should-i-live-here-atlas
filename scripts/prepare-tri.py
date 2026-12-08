@@ -5,9 +5,8 @@ disk, its SHA-256 is verified over the original bytes before any parsing, and
 the output uses the same static shard shape as the other Related Places
 catalogs (see scripts/prepare-overlays.py).
 
-Reporting locations only. Chemical quantities are never parsed or summed,
-Pounds and Grams rows are never combined, Form A is never read as a zero
-release, and no exposure, risk or compliance claim is derived from the data.
+Includes positive on-site release totals from individual Form R chemical
+reports. Original units stay with each amount. Form A stays a certification.
 
 Usage:
     python scripts/prepare-tri.py --source work/tri-2024.csv --year 2024 \
@@ -35,9 +34,14 @@ C_LON = '13. LONGITUDE'
 C_DATUM = '14. HORIZONTAL DATUM'
 C_SECTOR = '23. INDUSTRY SECTOR'
 C_DOC = '36. DOC_CTRL_NUM'
+C_CHEMICAL = '37. CHEMICAL'
 C_FORM = '49. FORM TYPE'
-REQUIRED_COLUMNS = [C_YEAR, C_TRIFD, C_FRS, C_NAME, C_ST, C_LAT, C_LON, C_DATUM, C_SECTOR, C_DOC, C_FORM]
+C_UNIT = '50. UNIT OF MEASURE'
+C_RELEASE = '65. ON-SITE RELEASE TOTAL'
+REQUIRED_COLUMNS = [C_YEAR, C_TRIFD, C_FRS, C_NAME, C_ST, C_LAT, C_LON, C_DATUM,
+                    C_SECTOR, C_DOC, C_CHEMICAL, C_FORM, C_UNIT, C_RELEASE]
 FORM_LABELS = {'R': 'Form R report', 'A': 'Form A certification'}
+RELEASE_UNITS = {'Pounds': 'lb', 'Grams': 'g'}
 
 # Only datums we actually understand may pass through; a blank cell is reported
 # as "not supplied" and no transformation is ever claimed.
@@ -162,7 +166,8 @@ def build(source, year, expected_sha256, retrieved):
         form_rows[form] += 1
         facility = facilities.setdefault(trifd, {
             'forms': 0, 'names': set(), 'states': set(), 'coords': set(),
-            'invalid_coord': False, 'blank_coord': False, 'map_coords': set(), 'datums': set(), 'pairs': set()})
+            'invalid_coord': False, 'blank_coord': False, 'map_coords': set(), 'datums': set(),
+            'pairs': set(), 'release_sectors': set(), 'releases': []})
         facility['forms'] += 1
         facility['names'].add(name)
         facility['states'].add(cell(C_ST))
@@ -176,7 +181,20 @@ def build(source, year, expected_sha256, retrieved):
         elif kind == 'invalid':
             facility['invalid_coord'] = True
         facility['datums'].add(cell(C_DATUM))
-        facility['pairs'].add((cell(C_SECTOR), form))
+        sector = cell(C_SECTOR)
+        facility['pairs'].add((sector, form))
+        total = cell(C_RELEASE)
+        if form == 'R' and total:
+            if not re.fullmatch(r'\d+(?:\.\d+)?', total) or not math.isfinite(float(total)):
+                raise TriSourceError(f'line {line}: invalid on-site release amount {total!r}')
+            amount = float(total)
+            if amount > 0:
+                chemical = cell(C_CHEMICAL)
+                unit = RELEASE_UNITS.get(cell(C_UNIT))
+                if not chemical or not unit:
+                    raise TriSourceError(f'line {line}: on-site release needs a chemical and a known unit')
+                facility['releases'].append({'chemical': chemical, 'amount': amount, 'unit': unit})
+                facility['release_sectors'].add(sector)
         line += 1
 
     if audit['source chemical-report rows'] == 0:
@@ -230,6 +248,8 @@ def build(source, year, expected_sha256, retrieved):
         seen_groups = set()
         for sector, form in sorted(facility['pairs']):
             group = {'type': sector or 'Industry not supplied', 'status': f'{FORM_LABELS[form]} ({year})'}
+            if form == 'R' and sector in facility['release_sectors']:
+                group['reportedRelease'] = True
             key = (group['type'], group['status'])
             if key not in seen_groups:
                 seen_groups.add(key)
@@ -239,9 +259,12 @@ def build(source, year, expected_sha256, retrieved):
         notes = (f'Reporting location for {facility["forms"]} chemical reporting form(s) in reporting year {year}. '
                  'Historical reporting year only; not live operating status, exposure, risk or a violation finding. '
                  f'Coordinates are source supplied; {datum_note}.')
-        points.append({'id': trifd, 'name': names[0], 'state': STATES[state],
-                       'longitude': round(x, 6), 'latitude': round(y, 6),
-                       'date': year, 'notes': notes, 'groups': groups})
+        point = {'id': trifd, 'name': names[0], 'state': STATES[state],
+                 'longitude': round(x, 6), 'latitude': round(y, 6),
+                 'date': year, 'notes': notes, 'groups': groups}
+        if facility['releases']:
+            point['releases'] = sorted(facility['releases'], key=lambda item: (item['chemical'].casefold(), item['unit'], item['amount']))
+        points.append(point)
         mapped_forms += facility['forms']
 
     points.sort(key=lambda p: p['id'])
@@ -253,6 +276,8 @@ def build(source, year, expected_sha256, retrieved):
     audit['distinct national facilities'] = len(facilities)
     audit['mapped facilities'] = len(points)
     audit['mapped chemical-report forms'] = mapped_forms
+    audit['mapped facilities with reported on-site releases'] = sum('releases' in p for p in points)
+    audit['mapped positive on-site release reports'] = sum(len(p.get('releases', [])) for p in points)
     audit['excluded facilities'] = sum(excluded.values())
     audit['excluded chemical-report forms'] = sum(excluded_forms.values())
     audit['Form R report rows'] = form_rows['R']

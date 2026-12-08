@@ -14,11 +14,11 @@ tri = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(tri)
 
 # Real TRI Basic column names; unused columns are simply omitted from the
-# synthetic fixtures. UNIT OF MEASURE is kept to prove quantities are ignored.
+# synthetic fixtures.
 BASE_COLUMNS = ['1. YEAR', '2. TRIFD', '3. FRS ID', '4. FACILITY NAME', '8. ST',
                 '12. LATITUDE', '13. LONGITUDE', '14. HORIZONTAL DATUM',
-                '23. INDUSTRY SECTOR', '36. DOC_CTRL_NUM', '49. FORM TYPE',
-                '50. UNIT OF MEASURE']
+                '23. INDUSTRY SECTOR', '36. DOC_CTRL_NUM', '37. CHEMICAL',
+                '49. FORM TYPE', '50. UNIT OF MEASURE', '65. ON-SITE RELEASE TOTAL']
 
 
 def record(**values):
@@ -191,10 +191,10 @@ class TriTest(unittest.TestCase):
 
         self.assertEqual(out['exclusionsSummary'], '1 outside lower 48')
 
-    def test_form_a_zero_release_is_kept_and_quantities_never_emitted(self):
+    def test_form_a_zero_is_kept_as_a_certification_only(self):
         data = csv_bytes([
             base(**{'2. TRIFD': 'T1', '4. FACILITY NAME': 'Alpha', '36. DOC_CTRL_NUM': 'D1',
-                    '49. FORM TYPE': 'A', '50. UNIT OF MEASURE': 'Pounds'}),
+                    '49. FORM TYPE': 'A', '50. UNIT OF MEASURE': 'Pounds', '65. ON-SITE RELEASE TOTAL': '0'}),
         ])
 
         out = self.build(data)
@@ -205,29 +205,42 @@ class TriTest(unittest.TestCase):
 
         self.assertEqual(out['audit']['Form A certification rows'], 1)
 
-        text = json.dumps(out['points'])
+        self.assertNotIn('releases', out['points'][0])
 
-        self.assertNotIn('Pounds', text)
-
-        self.assertNotIn('Grams', text)
-
-    def test_grams_and_pounds_rows_collapse_into_one_point(self):
+    def test_only_positive_form_r_amounts_are_kept_in_their_original_units(self):
         data = csv_bytes([
             base(**{'2. TRIFD': 'T1', '4. FACILITY NAME': 'Alpha', '36. DOC_CTRL_NUM': 'D1',
-                    '23. INDUSTRY SECTOR': 'Chemicals', '50. UNIT OF MEASURE': 'Pounds'}),
+                    '23. INDUSTRY SECTOR': 'Chemicals', '37. CHEMICAL': 'Benzene',
+                    '50. UNIT OF MEASURE': 'Pounds', '65. ON-SITE RELEASE TOTAL': '10'}),
             base(**{'2. TRIFD': 'T1', '4. FACILITY NAME': 'Alpha', '36. DOC_CTRL_NUM': 'D2',
-                    '23. INDUSTRY SECTOR': 'Chemicals', '50. UNIT OF MEASURE': 'Grams'}),
+                    '23. INDUSTRY SECTOR': 'Chemicals', '37. CHEMICAL': 'Dioxin',
+                    '50. UNIT OF MEASURE': 'Grams', '65. ON-SITE RELEASE TOTAL': '0.1'}),
+            base(**{'2. TRIFD': 'T1', '4. FACILITY NAME': 'Alpha', '36. DOC_CTRL_NUM': 'D3',
+                    '23. INDUSTRY SECTOR': 'Paper', '37. CHEMICAL': 'Methanol',
+                    '50. UNIT OF MEASURE': 'Pounds', '65. ON-SITE RELEASE TOTAL': '0'}),
         ])
 
         out = self.build(data)
 
         self.assertEqual(len(out['points']), 1)
 
-        self.assertEqual(out['points'][0]['groups'], [{'type': 'Chemicals', 'status': 'Form R report (2024)'}])
+        point = out['points'][0]
+        self.assertEqual(point['groups'], [
+            {'type': 'Chemicals', 'status': 'Form R report (2024)', 'reportedRelease': True},
+            {'type': 'Paper', 'status': 'Form R report (2024)'},
+        ])
+        self.assertEqual(point['releases'], [
+            {'chemical': 'Benzene', 'amount': 10, 'unit': 'lb'},
+            {'chemical': 'Dioxin', 'amount': 0.1, 'unit': 'g'},
+        ])
+        self.assertEqual(out['audit']['mapped positive on-site release reports'], 2)
 
-        self.assertEqual(out['audit']['mapped chemical-report forms'], 2)
-
-        self.assertNotIn('Grams', json.dumps(out['points']))
+    def test_malformed_release_amount_or_unit_fails(self):
+        row = base(**{'2. TRIFD': 'T1', '36. DOC_CTRL_NUM': 'D1', '37. CHEMICAL': 'Benzene',
+                      '50. UNIT OF MEASURE': 'Gallons', '65. ON-SITE RELEASE TOTAL': '10'})
+        self.assert_fails(csv_bytes([row]), 'known unit')
+        row['65. ON-SITE RELEASE TOTAL'] = '-2'
+        self.assert_fails(csv_bytes([row]), 'invalid on-site release amount')
 
     # --- coordinates -----------------------------------------------------
 

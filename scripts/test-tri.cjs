@@ -16,20 +16,30 @@ test('TRI public snapshot reconciles annual facilities and original source check
   assert.ok(Number.isFinite(p.longitude)&&p.longitude>=-125&&p.longitude<=-66);
   assert.ok(Number.isFinite(p.latitude)&&p.latitude>=24&&p.latitude<=50);
   assert.ok(p.name&&p.notes);
-  assert.ok(Object.keys(p).every(k=>['id','name','state','longitude','latitude','groups','date','notes'].includes(k)));
+  assert.ok(Object.keys(p).every(k=>['id','name','state','longitude','latitude','groups','date','notes','releases'].includes(k)));
+  assert.equal(p.groups.some(g=>g.reportedRelease===true), !!p.releases?.length);
+  for(const r of p.releases ?? []){
+   assert.ok(r.chemical && Number.isFinite(r.amount) && r.amount > 0 && ['lb','g'].includes(r.unit));
+  }
   for(const g of p.groups){types.add(g.type);statuses.add(g.status);}
  }
  assert.equal(types.size,30);
+ assert.equal(data.points.filter(p=>p.releases?.length).length,15762);
+ assert.equal(data.points.reduce((count,p)=>count+(p.releases?.length ?? 0),0),54549);
+ assert.ok(data.points.find(p=>p.id==='77522CHVRN9500I').releases.some(r=>r.chemical==='Benzene'&&r.amount===42134&&r.unit==='lb'));
  assert.deepEqual([...statuses].sort(),['Form A certification (2024)','Form R report (2024)']);
 });
-test('TRI registration preserves all six existing catalogs and is idempotent',()=>{
+test('TRI registration preserves other catalogs and is idempotent',()=>{
  const original={...catalog,overlays:catalog.overlays.filter(x=>x.id!=='tri')},before=JSON.stringify(original);
  const result=register(original,data);
  assert.equal(JSON.stringify(original),before);
- assert.deepEqual(result.overlays.slice(0,-1),original.overlays);
+ assert.deepEqual(result.overlays.filter(entry=>entry.id!=='tri'),original.overlays);
  assert.equal(result.retrieved,original.retrieved);
- assert.equal(result.overlays.at(-1).retrieved,'2026-10-20');
- assert.equal(result.overlays.at(-1).count,21265);
+ const tri=result.overlays.find(entry=>entry.id==='tri');
+ assert.equal(tri.retrieved,'2026-10-20');
+ assert.equal(tri.count,21265);
+ assert.equal(tri.releaseCount,15762);
+ assert.deepEqual(result.overlays.map(entry=>entry.id),catalog.overlays.map(entry=>entry.id));
  assert.deepEqual(register(result,data),result);
 });
 test('TRI registration rejects ambiguous provenance, year, duplicate identities and form schema',()=>{

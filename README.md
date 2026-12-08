@@ -43,6 +43,9 @@ no ZIP-code or neighborhood data. It has no accounts or ads.
   the recipe in your browser.
 - Turn on **Related Places** to show point locations over any map, such as
   hospitals or power plants. **Browse places** gives a searchable list.
+- Choose **Toxic chemical releases** in Map controls to show facilities that
+  reported an on-site release to EPA in 2024. Open a facility to see the
+  reported amounts by chemical. The place list also supports chemical names.
 - Use **Add a pin** to mark your own places. Pins stay in your browser only.
   The site does not send them anywhere.
 - Use the **Night view** button to switch from the default light "Weather

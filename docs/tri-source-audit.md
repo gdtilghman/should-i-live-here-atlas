@@ -1,5 +1,23 @@
 # TRI reporting-facility overlay - October 20, 2026
 
+## December 8 release amounts
+
+The pinned **Toxic chemical releases** shortcut opens the existing TRI overlay
+with the on-site release filter enabled. The catalog still offers all reporting
+facilities. Only positive Form R values from `65. ON-SITE RELEASE TOTAL` are
+shown as chemical amounts. The field includes on-site releases to air, water
+and land. Each form retains its chemical name and source unit. Multiple forms
+for the same chemical appear separately. Form A certifications, off-site
+transfers and waste management totals contribute no amounts to this view.
+
+The EPA portal returned HTTP 200 through Home Browser and linked the 2024 US
+CSV. Direct HTTPS returned HTTP 200 and the same 60,550,684 bytes and SHA-256
+as the October snapshot below. The lower-48 data include 15,762 facilities
+with a positive on-site amount and 54,549 positive Form R records. Of these,
+53,866 are in pounds and 683 in grams. [EPA field documentation](https://www.epa.gov/system/files/documents/2025-09/basic_data_files_documentation_august_2024.pdf#page=11).
+
+## Original reporting-location audit
+
 Local addition; not deployed. Dave chose TRI as the next Related Places
 category. This is an independent point catalog over any heatmap, not a new
 county risk measure or priority input.

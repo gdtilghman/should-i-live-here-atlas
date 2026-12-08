@@ -57,14 +57,23 @@
         </div>
         <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-expires="2027-01-01T05:00:00Z" hidden>
           <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> New on the map</h2>
+          <p class="release-summary">Explore 2024 chemical releases reported to EPA. Food access and broadband by serviceable unit are also new.</p>
           <div class="release-shortcut-buttons">
-            <button type="button" data-place="schools" disabled>Schools <span aria-hidden="true">→</span></button>
-            <button type="button" data-place="libraries" disabled>Libraries <span aria-hidden="true">→</span></button>
-            <button type="button" data-family="community" data-measure="owner-cost-burden" disabled>Housing costs <span aria-hidden="true">→</span></button>
-            <button type="button" data-family="climate" data-measure="warm-nights-70f" disabled>Warm nights <span aria-hidden="true">→</span></button>
-            <button type="button" data-family="climate" data-measure="freezing-days-32f" disabled>Freezing days <span aria-hidden="true">→</span></button>
-            <button type="button" data-place="hospitals" data-place-status="Emergency services listed" disabled>Hospital ER filter <span aria-hidden="true">→</span></button>
+            <button type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
+            <button type="button" data-family="food" data-measure="without-vehicle-over-one-road-mile" disabled>Food access <span aria-hidden="true">→</span></button>
+            <button type="button" data-family="broadband" data-measure="units-without-100-20" disabled>Broadband by unit <span aria-hidden="true">→</span></button>
           </div>
+          <details class="release-earlier">
+            <summary>Earlier map additions</summary>
+            <div class="release-shortcut-buttons">
+              <button type="button" data-place="schools" disabled>Schools <span aria-hidden="true">→</span></button>
+              <button type="button" data-place="libraries" disabled>Libraries <span aria-hidden="true">→</span></button>
+              <button type="button" data-family="community" data-measure="owner-cost-burden" disabled>Housing costs <span aria-hidden="true">→</span></button>
+              <button type="button" data-family="climate" data-measure="warm-nights-70f" disabled>Warm nights <span aria-hidden="true">→</span></button>
+              <button type="button" data-family="climate" data-measure="freezing-days-32f" disabled>Freezing days <span aria-hidden="true">→</span></button>
+              <button type="button" data-place="hospitals" data-place-status="Emergency services listed" disabled>Hospital ER filter <span aria-hidden="true">→</span></button>
+            </div>
+          </details>
         </section>
         <div class="view-actions">
           <button class="quiet-button" id="back-button" type="button" disabled aria-label="Go back one geographic level">
@@ -77,6 +86,7 @@
       </header>
 
       <aside class="controls-panel" aria-label="Map controls">
+        <button class="quiet-button pinned-place" id="pinned-tri" type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
         <div class="control-cluster control-cluster--primary">
           <label for="data-family">Dataset</label>
           <select id="data-family" disabled>
@@ -176,7 +186,7 @@
           </details>
           <details class="places-browser">
             <summary>Browse places and marker details</summary>
-            <label for="places-search">Find a place by name or type</label><input id="places-search" type="search" placeholder="Search enabled places">
+            <label for="places-search">Find a place by name, type or chemical</label><input id="places-search" type="search" placeholder="Search enabled places">
             <p id="places-status" role="status"></p><ul id="places-results"></ul><button id="places-more" type="button" hidden>Show 30 more</button>
           </details>
           <section id="place-detail" class="place-detail" aria-label="Selected place" aria-live="polite" hidden></section>

@@ -126,10 +126,10 @@ Custom personal pins are user-provided browser data, not distributed source
 records or part of this prepared-data catalog.
 
 
-## TRI reporting-site locations - local addition (October 20, 2026)
+## TRI reporting locations and on-site release amounts
 
-The optional 2024 TRI location catalog is prepared from the official EPA
-TRI Basic US CSV. Reuse basis, source links, retrieval date, exact source hash
+The 2024 TRI catalog uses reporting locations and positive on-site Form R
+amounts from the official EPA TRI Basic US CSV. Reuse basis, source links, retrieval date, exact source hash
 and interpretation limits are in [docs/tri-source-audit.md](docs/tri-source-audit.md).
 Attribute EPA TRI; no agency logo, endorsement, exposure measurement or
 individual risk estimate is included. This does not change county-data rights

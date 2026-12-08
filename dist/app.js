@@ -3293,7 +3293,6 @@
       renderBaseMap();
       placeOverlays = window.AtlasOverlays?.create({
         svg: elements.map,
-        releaseShortcuts: activeRelease,
         focusShortcut,
         state: () => app.stateFips,
         family: () => app.family,

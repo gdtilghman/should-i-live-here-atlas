@@ -3,6 +3,7 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const STORAGE = 'silh.custom-pins.v1';
+  const releaseAmount = new Intl.NumberFormat('en-US', { maximumFractionDigits: 7 });
   const node = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text != null) n.textContent = text;
@@ -54,7 +55,9 @@
     }
     function matches(record, entry) {
       return record.groups.some(g => (entry.type.value === '*' || g.type === entry.type.value) &&
-        (entry.status.value === '*' || g.status === entry.status.value) && (!entry.fuel || entry.fuel.value === '*' || (g.fuelCode || 'unspecified') === entry.fuel.value));
+        (entry.status.value === '*' || g.status === entry.status.value) &&
+        (!entry.onlyReleases?.checked || g.reportedRelease === true) &&
+        (!entry.fuel || entry.fuel.value === '*' || (g.fuelCode || 'unspecified') === entry.fuel.value));
     }
     function records() {
       const scope = adapter.state();
@@ -91,6 +94,18 @@
       heading.tabIndex = -1;
       details.replaceChildren(heading, node('p', metadata(p)), node('p', `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`));
       if (p.notes) details.append(node('p', p.notes));
+      if (p.overlayId === 'tri') {
+        if (p.releases?.length) {
+          const amounts = node('ul', null, 'place-release-list');
+          for (const release of p.releases) {
+            amounts.append(node('li', `${release.chemical} — ${releaseAmount.format(release.amount)} ${release.unit}`));
+          }
+          details.append(node('h5', `Reported on-site releases in ${p.date}`),
+            node('p', 'One amount per EPA Form R report. Off-site transfers are excluded.'), amounts);
+        } else {
+          details.append(node('p', 'This snapshot lists no positive on-site amount for this facility.'));
+        }
+      }
       if (p.sourceUrl && /^https:\/\//.test(p.sourceUrl)) {
         const link = node('a', 'Source and definitions'); link.href = p.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer'; details.append(link);
       }
@@ -119,7 +134,8 @@
     }
     function updateList() {
       const query = search.value.trim().toLowerCase();
-      const filtered = visible.filter(p => !query || `${p.name} ${metadata(p)}`.toLowerCase().includes(query));
+      const filtered = visible.filter(p => !query || `${p.name} ${metadata(p)}`.toLowerCase().includes(query)
+        || p.releases?.some(release => release.chemical.toLowerCase().includes(query)));
       list.replaceChildren();
       filtered.slice(0, pageSize).forEach(p => {
         const li = node('li'), button = node('button', `${p.custom ? '★ ' : ''}${p.name}`);
@@ -243,6 +259,7 @@
         const response = await fetch('./data/overlays/catalog.json');
         if (!response.ok) throw new Error('catalog');
         const catalog = await response.json();
+        const shortcuts = [...document.querySelectorAll('#release-shortcuts:not([hidden]) [data-place], #pinned-tri')];
         for (const spec of catalog.overlays) {
           const entry = { ...spec, data: null };
           const box = node('details',null,'place-category');
@@ -251,6 +268,7 @@
           const toggle = node('input'); toggle.type = 'checkbox'; toggle.id = `places-${spec.id}`;
           const label = node('label',null,'places-toggle'); label.append(toggle,document.createTextNode(` Show ${spec.label}`));
           label.style.setProperty('--place-color',spec.color);
+          const onlyReleases = spec.releaseCount > 0 ? node('input') : null;
           const type = node('select'); type.setAttribute('aria-label',`${spec.label}: type`); type.append(new Option('All types','*'));
           const stat = node('select');
           stat.setAttribute('aria-label',`${spec.label}: ${spec.statusLabel || 'status'}`);
@@ -260,10 +278,18 @@
           const note = node('p', `${spec.source} · ${spec.period}. Retrieved ${spec.retrieved}. ${spec.caveat}`);
           const link = node('a','Source'); link.href = spec.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
           const loadStatus = node('p'); loadStatus.setAttribute('role','status');
-          box.append(summary,related,label,type); if (fuel) box.append(fuel); box.append(stat,note,link,loadStatus); catalogUI.append(box);
-          Object.assign(entry,{toggle,type,status:stat,fuel,related}); entries.push(entry);
+          box.append(summary,related,label);
+          if (onlyReleases) {
+            onlyReleases.type = 'checkbox';
+            const releaseLabel = node('label', null, 'places-toggle');
+            releaseLabel.append(onlyReleases, document.createTextNode(' Only facilities with reported on-site releases'));
+            box.append(releaseLabel);
+          }
+          box.append(type); if (fuel) box.append(fuel); box.append(stat,note,link,loadStatus); catalogUI.append(box);
+          Object.assign(entry,{toggle,type,status:stat,fuel,related,onlyReleases}); entries.push(entry);
           const changed = () => { dirtyList = true; details.hidden = true; refresh(); };
           type.onchange = changed; stat.onchange = changed; if (fuel) fuel.onchange = changed;
+          if (onlyReleases) onlyReleases.onchange = changed;
           const changeVisibility = async () => {
             if (toggle.checked && !entry.data) {
               toggle.disabled = true; loadStatus.textContent = 'Loading locations…';
@@ -281,6 +307,7 @@
                   });
                 }
                 if (!Array.isArray(data.points) || !data.points.every(p => p && typeof p.id === 'string' && typeof p.name === 'string' && /^\d{2}$/.test(p.state) && Number.isFinite(p.longitude) && Number.isFinite(p.latitude) && Array.isArray(p.groups) && p.groups.length && p.groups.every(g => typeof g.type === 'string' && typeof g.status === 'string'))) throw new Error('format');
+                if (onlyReleases && data.points.filter(p => p.releases?.length).length !== spec.releaseCount) throw new Error('release coverage');
                 entry.data = data;
                 const types = [...new Set(data.points.flatMap(p => p.groups.map(g => g.type)))].sort();
                 const statuses = [...new Set(data.points.flatMap(p => p.groups.map(g => g.status)))].sort();
@@ -300,12 +327,26 @@
             changed();
           };
           toggle.onchange = changeVisibility;
-          const shortcut = adapter.releaseShortcuts?.querySelector(`[data-place="${spec.id}"]`);
-          if (shortcut) {
+          for (const shortcut of shortcuts.filter(button => button.dataset.place === spec.id)) {
+            const wantsReleases = shortcut.hasAttribute('data-reported-releases');
+            if (wantsReleases && !onlyReleases) continue;
             shortcut.disabled = false;
             shortcut.addEventListener('click', async () => {
               box.open = true;
               adapter.focusShortcut(summary);
+              if (wantsReleases) {
+                if (!onlyReleases.checked) {
+                  onlyReleases.checked = true;
+                  type.value = '*';
+                  stat.value = '*';
+                }
+                search.closest('details').open = true;
+                if (search.value) {
+                  search.value = '';
+                  dirtyList = true;
+                }
+                changed();
+              }
               if (toggle.disabled) return;
               if (!toggle.checked) {
                 toggle.checked = true;
