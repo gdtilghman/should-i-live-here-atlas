@@ -66,7 +66,7 @@ for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'emp
         if family == 'places':
             assert dataset.get('sourceUrl','').startswith('https://'), (family, dataset['id'], 'sourceUrl')
             assert dataset.get('scoreEligible') is False or dataset.get('direction') == 'higher-worse'
-            assert set(names) == {'asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured', 'food-insecurity'}, (family, 'dataset ids')
+            assert set(names) == {'asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured', 'food-insecurity', 'housing-insecurity', 'unreliable-transportation', 'utility-shutoff-threat'}, (family, 'dataset ids')
             for fips, record in dataset['records'].items():
                 if record['status'] == 'available':
                     assert all(math.isfinite(v) for v in [record.get('crude'), record.get('crudeLow'), record.get('crudeHigh')]), (family,fips,'crude interval')

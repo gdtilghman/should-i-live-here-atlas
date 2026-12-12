@@ -6,6 +6,7 @@ export const CAUTIONS = Object.freeze({
   proxy: 'Median rent and median home value are proxies. They are not a full cost-of-living index.',
   site: 'Check the values at https://shouldilivehere.org/',
   small: 'Some of these counties have fewer than 10,000 residents. Rates in small counties can change a lot from year to year.',
+  taxShare: 'The estimate divides median annual property taxes by median home value. It cannot establish a statutory rate or predict a bill for one home.',
   places: 'CDC PLACES uses modeled estimates. CDC advises against ranking overall county health with these measures.',
   population: 'Population: US Census Bureau American Community Survey, 2019-2023 5-year estimates, table B01003.',
 });
@@ -56,6 +57,27 @@ export function cautionsFor(db, keys, { small = false, population = false, topTi
   }
   if (keys.includes('community:housing-units') || keys.includes('community:median-household-income')) {
     cautions.push('Census estimates include a 90% margin of error in moe. Housing units include occupied and vacant homes.');
+  }
+  if (keys.includes('food:snap-stores-per-1000')) {
+    cautions.push('USDA counts authorized SNAP retailers in 2023, including smaller shops. Store density cannot measure travel distance or current openings.');
+  }
+  if (keys.includes('community:housing-vacancy')) {
+    cautions.push('Vacant units include seasonal homes. Availability for sale or rent cannot be inferred.');
+  }
+  if (keys.some(k => ['community:housing-vacancy', 'community:poverty-rate'].includes(k))) {
+    cautions.push('These shares use Census counts. The approximate 90% margin of error (moe) is in percentage points.');
+  }
+  if (keys.includes('community:median-property-tax')) {
+    cautions.push('The annual bill covers owner-occupied homes. The 90% margin of error (moe) is in dollars. Open-ended estimates have only a bound in the reason.');
+  }
+  if (keys.includes('community:property-tax-share')) {
+    cautions.push(CAUTIONS.taxShare);
+  }
+  if (keys.includes('places:utility-shutoff-threat')) {
+    cautions.push('These adults reported a threat of a utility shutoff. Service may have continued.');
+  }
+  if (keys.some(k => ['places:housing-insecurity', 'places:unreliable-transportation', 'places:utility-shutoff-threat'].includes(k))) {
+    cautions.push('The optional 2023 survey module covers 37 states. Values are modeled, age-adjusted percentages with 95% confidence limits.');
   }
   if (keys.includes('places:food-insecurity')) {
     cautions.push('Adult food insecurity covers 37 states. Values are age-adjusted percentages with 95% confidence limits. Missing estimates are unavailable.');

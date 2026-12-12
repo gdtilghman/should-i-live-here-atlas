@@ -32,11 +32,11 @@ const TOOLS = {
     inputSchema: z.object({ terms: z.array(z.string().max(120)).min(1).max(10) }),
   },
   get_county: {
-    description: 'Atlas values for one county or Connecticut planning region, by 5-digit FIPS or "Name, State". Missing values stay null with their status and a reason when available. The unit-based broadband percentage includes the FCC serviceableUnits count.',
+    description: 'Atlas values for one county or Connecticut planning region, by 5-digit FIPS or "Name, State". Missing values stay null with their status and a reason when available. The unit-based broadband percentage includes the FCC serviceableUnits count. Property tax share is a ratio of county medians.',
     inputSchema: z.object({ county: z.string().max(80) }),
   },
   compare_counties: {
-    description: 'Compare 2 to 10 counties or planning regions. For income and housing units, moe is the 90% margin of error. Food insecurity includes 95% limits and crude estimates. Missing values stay null.',
+    description: 'Compare 2 to 10 counties or planning regions. For income and housing units, moe is the 90% margin of error. Adult social needs include 95% limits and crude estimates. The estimated property tax share divides two county medians. Missing values stay null.',
     inputSchema: z.object({ counties: z.array(z.string().max(80)).min(2).max(10), measures: z.array(z.string().max(80)).min(1).max(10) }),
   },
   rank_counties: {

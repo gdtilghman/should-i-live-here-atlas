@@ -21,8 +21,8 @@ test('the six tools exist, read-only', { skip }, () => {
 test('list_measures', { skip }, async () => {
   const { h } = handlers();
   const all = await h.list_measures({});
-  assert.equal(all.count, 84);
-  assert.equal(all.measures.length, 84);
+  assert.equal(all.count, 92);
+  assert.equal(all.measures.length, 92);
   const crime = await h.list_measures({ filter: 'crime' });
   assert.equal(crime.count, 2);
 });
@@ -58,7 +58,7 @@ test('get_county returns values with status, never invented', { skip }, async ()
   const { h } = handlers();
   const r = await h.get_county({ county: 'Los Angeles, CA' });
   assert.deepEqual(r.county, { fips: '06037', name: 'Los Angeles County', state: 'California', population: 9848406 });
-  assert.equal(r.values.length, 84);
+  assert.equal(r.values.length, 92);
   const crime = r.values.find(v => v.key === 'crime:violent-crime');
   const ref = layer('crime:violent-crime').records['06037'];
   assert.equal(crime.status, ref.status);
@@ -66,14 +66,16 @@ test('get_county returns values with status, never invented', { skip }, async ()
   for (const v of r.values) {
     const fields = ['key', 'label', 'percentile', 'period', 'status', 'unit', 'value'];
     if (v.key === 'broadband:units-without-100-20') fields.push('serviceableUnits');
-    if (v.key === 'places:food-insecurity') fields.push('low', 'high', 'crude', 'crudeLow', 'crudeHigh');
-    if (v.key === 'food:grocery-stores-per-1000') fields.push('storeCount');
+    if (v.key.startsWith('places:') && !db.measure(v.key).scoreEligible) fields.push('low', 'high', 'crude', 'crudeLow', 'crudeHigh');
+    if (v.key.endsWith('stores-per-1000')) fields.push('storeCount');
     if (v.key === 'food:low-income-low-access') fields.push('tractResidents', 'population2020');
-    if (['community:housing-units', 'community:median-household-income'].includes(v.key)) fields.push('moe');
+    if (v.key === 'community:property-tax-share') fields.push('medianHomeValue', 'medianTax');
+    if (['community:housing-vacancy', 'community:poverty-rate'].includes(v.key)) fields.push('numerator', 'denominator', 'moe');
+    if (['community:housing-units', 'community:median-household-income', 'community:median-property-tax'].includes(v.key)) fields.push('moe');
     assert.deepEqual(Object.keys(v).sort(), fields.sort());
     if (v.status !== 'available') { assert.equal(v.value, null); assert.equal(v.percentile, null); }
   }
-  assert.deepEqual(r.cautions, [CAUTIONS.county, CAUTIONS.places, CAUTIONS.site]);
+  assert.deepEqual(r.cautions, [CAUTIONS.county, CAUTIONS.places, CAUTIONS.taxShare, CAUTIONS.site]);
   const two = await h.get_county({ county: 'Baltimore, MD' });
   assert.match(two.error, /More than one county matches/);
   assert.equal(two.choices.length, 2);
@@ -122,7 +124,7 @@ test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, as
   assert.equal(region.county.name, 'Capitol Planning Region');
   assert.equal(region.county.fips, '09110');
   assert.equal(region.county.population, 969029);
-  assert.equal(region.values.length, 84);
+  assert.equal(region.values.length, 92);
   const measures = new Map(region.values.map(row => [row.key, row]));
   assert.equal(measures.get('employment:unemployment-rate').value, 4.1);
   assert.equal(measures.get('cancer:001').value, null);
@@ -234,4 +236,52 @@ test('food, income and housing comparisons preserve gaps, uncertainty and rankin
   assert.equal(income[3].value, null);
   assert.equal(units[0].value, 3650466);
   assert.equal(units[0].moe, 972);
+});
+
+test('seven topics expose eight comparison measures with source-specific details', { skip }, async () => {
+  const { h, logged } = handlers();
+  const cases = [
+    ['SNAP store density', 'food:snap-stores-per-1000', 3079, 0.633611381],
+    ['housing insecurity', 'places:housing-insecurity', 2263, 17.7],
+    ['lack of reliable transportation', 'places:unreliable-transportation', 2263, 10.3],
+    ['utility shutoff threats', 'places:utility-shutoff-threat', 2263, 7.8],
+    ['housing vacancy rate', 'community:housing-vacancy', 3108, 6.410606],
+    ['poverty rate', 'community:poverty-rate', 3108, 13.735929],
+    ['median property taxes', 'community:median-property-tax', 3085, 5675],
+    ['property tax rate', 'community:property-tax-share', 3083, 0.680292],
+  ];
+  const measures = cases.map(c => c[1]);
+  const catalog = (await h.list_measures({})).measures;
+  const lookup = await h.find_measure({ terms: [...cases.map(c => c[0]), 'property taxes'] });
+  assert.deepEqual(logged, []);
+  assert.deepEqual(lookup.matches.at(-1).keys, measures.slice(-2));
+  const { rows } = await h.compare_counties({ counties: ['06037', '09110', '48201', '34003', '13239', '06003'], measures });
+  for (const [i, [, key, count, value]] of cases.entries()) {
+    assert.deepEqual(lookup.matches[i].keys, [key]);
+    assert.equal(lookup.matches[i].proxy, i === 7);
+    const entry = catalog.find(m => m.key === key);
+    assert.equal(entry.available, count);
+    assert.equal(entry.scoreEligible, false);
+    assert.match((await h.rank_counties({ measures: [{ key }] })).error, /without a ranking/);
+    assert.equal(rows[i].values[0].value, value);
+    assert.ok(rows[i].values.every(v => v.percentile === null));
+  }
+  const [stores, housing, transport, utility, vacancy, poverty, bill, share] = rows.map(r => r.values);
+  assert.equal(stores[0].storeCount, 6296);
+  assert.match(stores[1].reason, /former counties/);
+  assert.equal(stores[5].value, null);
+  for (const needs of [housing, transport, utility]) {
+    assert.ok(needs[0].low <= needs[0].value && needs[0].value <= needs[0].high);
+    assert.match(needs[2].reason, /optional/);
+  }
+  assert.equal(vacancy[0].numerator, 234017);
+  assert.equal(poverty[0].denominator, 9656697);
+  assert.equal(bill[0].moe, 32);
+  assert.equal(share[0].medianHomeValue, 834200);
+  assert.equal(share[0].medianTax, bill[0].value);
+  for (const tax of [bill, share]) {
+    assert.equal(tax[3].value, null);
+    assert.match(tax[3].reason, /10,000/);
+    assert.equal(tax[4].status, 'suppressed');
+  }
 });

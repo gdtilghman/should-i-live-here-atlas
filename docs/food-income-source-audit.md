@@ -1,7 +1,7 @@
 # Food access, food insecurity, income and housing
 
 The map and MCP use the same 3,108 county and planning-region records per
-measure. All six layers support comparison only. Each published value retains
+measure. All fourteen layers support comparison only. Each published value retains
 its own period and unit. Gaps carry a reason and have no value or percentile.
 
 ## USDA Economic Research Service
@@ -57,9 +57,52 @@ covers 2,263 areas in 37 lower-48 states. The remaining 845 display an
 explanation. The older 15 adult health measures still use the 2024 release.
 See the [CDC data portal](https://www.cdc.gov/places/tools/data-portal.html).
 
+## Household comparisons
+
+The same Food Environment Atlas archive provides the published 2023
+`SNAPSPTH23` rate per 1,000 residents and `SNAPS23` count. The 3,079
+available rates exclude 20 counties with unpublished counts and nine
+Connecticut regions. USDA has counts on older Connecticut boundaries,
+but no rate there. A retailer can be a small shop.
+
+Three additional [CDC social needs](https://www.cdc.gov/places/measure-definitions/health-related-social-needs.html)
+use the same 2025 release, survey year, age adjustment, crude values and
+intervals as adult food insecurity. Each covers 2,263 areas across 37
+states. `HOUSINSECU` covers trouble paying rent, mortgage or utility bills.
+`LACKTRPT` measures barriers to daily needs due to unreliable transportation.
+`SHUTUTILITY` measures threatened shutoffs. Actual disconnections can differ.
+
+Use the [2020–2024 Census bulk tables](https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/).
+Save `acsdt5y2024-b25002.dat`, `acsdt5y2024-b17001.dat` and
+`acsdt5y2024-b25103.dat` as `acs-b25002-2024-5y.dat`,
+`acs-b17001-2024-5y.dat` and `acs-b25103-2024-5y.dat` under
+`work/seven/acs/` (or specify `--economy`). The existing regional
+build supplies `work/connecticut/acs/acs-b25077-2024-5y.dat`.
+
+| Measure | Calculation | Available |
+| --- | --- | ---: |
+| Housing vacancy | B25002 E003 divided by E001, including seasonal units | 3,108 |
+| Poverty | B17001 E002 divided by E001, people with poverty status determined | 3,108 |
+| Median annual property taxes | B25103 E001 for owner-occupied homes, including homes without mortgages | 3,085 |
+| Estimated tax share | B25103 E001 divided by B25077 E001, the median value of owner-occupied homes | 3,083 |
+
+Multiply ratios by 100. For a subset proportion p, counts N and D,
+use the corresponding M fields and approximate the 90% margin in
+percentage points by `100 × sqrt(M_N² − p² × M_D²) / D`. If the
+radicand is negative, use addition, following the [Census guidance](https://www.census.gov/content/dam/Census/library/publications/2020/acs/acs_general_handbook_2020_ch08.pdf).
+The reported tax bill has a 90% margin in dollars. The share compares
+two separate medians. No joint margin is supplied. It cannot determine
+a statutory tax rate or a given household's taxes.
+
+[ACS annotations](https://www.census.gov/data/developers/data-sets/acs-1year/notes-on-acs-estimate-and-annotation-values.html)
+distinguish four suppressed tax estimates from 19 open-ended medians
+(M001 equal to −333333333). Preserve the latter as a textual bound with
+no point value. Two further areas lack a median home value for the ratio.
+Keep all eight measures out of the site, offline and MCP rankings.
+
 ## Rebuild
 
-The preparation script verifies SHA-256 digests for all five downloads.
+The preparation script verifies SHA-256 digests for the source downloads.
 Run it after rebuilding food, community or PLACES. It updates the public
 family files and stages the nine regional records in
 `work/connecticut/comparisons.json`. The regional build also needs the

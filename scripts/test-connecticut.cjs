@@ -38,7 +38,7 @@ function byId(a, b) {
   return a.properties.fips.localeCompare(b.properties.fips);
 }
 
-test('all 84 active measures match non-Connecticut records and account for all nine regions', () => {
+test('all 92 active measures match non-Connecticut records and account for all nine regions', () => {
   const ids = order(geometry.features.map(f => f.properties.fips));
   let count = 0, measuresWithRegionData = 0, regionValues = 0;
   const coveredFamilies = new Set();
@@ -76,9 +76,9 @@ test('all 84 active measures match non-Connecticut records and account for all n
       count += 1;
     }
   }
-  assert.equal(count, 84);
-  assert.equal(measuresWithRegionData, 60);
-  assert.equal(regionValues, 515);
+  assert.equal(count, 92);
+  assert.equal(measuresWithRegionData, 67);
+  assert.equal(regionValues, 578);
   assert.deepEqual(order(coveredFamilies), ['climate', 'community', 'disasters', 'employment', 'food', 'hazards', 'healthcare', 'places', 'traffic', 'wildfire']);
 });
 

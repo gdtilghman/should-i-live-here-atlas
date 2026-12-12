@@ -102,7 +102,7 @@ async function getCounty(db, args) {
   return {
     county: { fips: county.fips, name: county.name, state: county.stateName, population: county.population },
     values,
-    cautions: [CAUTIONS.county, CAUTIONS.places, CAUTIONS.site],
+    cautions: [CAUTIONS.county, CAUTIONS.places, CAUTIONS.taxShare, CAUTIONS.site],
   };
 }
 
