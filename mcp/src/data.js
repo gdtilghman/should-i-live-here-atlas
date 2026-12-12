@@ -33,10 +33,13 @@ const SYNONYM_GROUPS = [
     keys: ['community:median-home-value'],
     proxy: true,
   },
+  { words: ['owner cost burden', 'owner housing cost burden'], keys: ['community:owner-cost-burden'], proxy: false },
   { words: ['rent burden'], keys: ['community:rent-burden'], proxy: false },
   { words: ['rent'], keys: ['community:median-rent'], proxy: true },
-  { words: ['food access', 'SNAP retailer access'], keys: ['food:without-vehicle-over-one-road-mile'], proxy: false },
-  { words: ['broadband units', 'serviceable unit broadband', 'residential broadband units'], keys: ['broadband:units-without-100-20'], proxy: false },
+  { words: ['food access', 'snap retailer access', 'snap-authorized retailer access', 'snap store access'], keys: ['food:without-vehicle-over-one-road-mile'], proxy: false },
+  { words: ['broadband units', 'serviceable unit broadband', 'residential broadband units',
+    'residential serviceable units', 'broadband serviceable units', 'residential broadband serviceable units'], keys: ['broadband:units-without-100-20'], proxy: false },
+  { words: ['residential broadband serviceable locations', 'broadband serviceable locations'], keys: ['broadband:units-without-100-20'], proxy: true },
   { words: ['internet', 'broadband'], keys: ['broadband:without-100-20'], proxy: false },
   { words: ['cancer'], keys: ['cancer:001'], proxy: false },
   { words: ['violent crime'], keys: ['crime:violent-crime'], proxy: false },
@@ -73,11 +76,15 @@ function measureLabel(m) {
 const SYNONYMS = [];
 for (const group of SYNONYM_GROUPS) {
   for (const word of group.words) {
+    const phrase = normalizeName(word);
+    // Short, generic words like "cost" should not capture "food cost".
+    const standalone = phrase === 'air' || phrase === 'cost';
     SYNONYMS.push({
-      pattern: new RegExp('\\b' + escapeRegExp(word) + '\\b'),
+      phrase,
+      pattern: standalone ? new RegExp('^' + phrase + '$') : new RegExp('\\b' + escapeRegExp(phrase) + '\\b'),
       keys: group.keys,
       proxy: group.proxy,
-      length: word.length,
+      length: phrase.length,
     });
   }
 }
@@ -92,9 +99,15 @@ export function loadData({ counties, measures, values, status }) {
 
   const measureByKey = new Map();
   const searchableTitles = [];
+  const keysByName = new Map();
   for (const m of measureList) {
     measureByKey.set(m.key, m);
-    searchableTitles.push({ key: m.key, title: m.title.toLowerCase() });
+    const title = normalizeName(m.title);
+    searchableTitles.push({ key: m.key, title });
+    for (const name of new Set([title, normalizeName(measureLabel(m))])) {
+      if (!keysByName.has(name)) keysByName.set(name, []);
+      keysByName.get(name).push(m.key);
+    }
   }
 
   const countyIndexByFips = new Map();
@@ -129,14 +142,17 @@ export function loadData({ counties, measures, values, status }) {
   }
 
   function listMeasures(filter) {
-    const needle = filter === undefined || filter === null ? '' : String(filter).toLowerCase();
+    const needle = normalizeName(String(filter ?? ''));
+    const alias = SYNONYMS.find(s => s.phrase === needle);
     const out = [];
     for (const m of measureList) {
       if (needle) {
         const family = (m.family || '').toLowerCase();
         if (!m.key.toLowerCase().includes(needle)
           && !m.title.toLowerCase().includes(needle)
-          && !family.includes(needle)) continue;
+          && !family.includes(needle)
+          && !keysByName.get(needle)?.includes(m.key)
+          && !alias?.keys.includes(m.key)) continue;
       }
       out.push({
         key: m.key,
@@ -159,8 +175,12 @@ export function loadData({ counties, measures, values, status }) {
     if (!m || countyIndex === undefined) return { status: 'unavailable', value: null };
     const pos = m.index * countyCount + countyIndex;
     const code = statusArr[pos];
-    if (code === 0) return { status: 'available', value: valuesArr[pos] };
-    const reason = fips.startsWith('09') ? m.connecticutReasons?.[fips] || m.connecticutGap : null;
+    if (code === 0) {
+      const result = { status: 'available', value: valuesArr[pos] };
+      if (m.serviceableUnits) result.serviceableUnits = m.serviceableUnits[countyIndex];
+      return result;
+    }
+    const reason = m.reasons?.[fips] ?? (fips.startsWith('09') ? m.connecticutReasons?.[fips] || m.connecticutGap : null);
     return { status: statusCodes[code], value: null, ...(reason ? { reason } : {}) };
   }
 
@@ -263,6 +283,13 @@ export function loadData({ counties, measures, values, status }) {
         matches.push({ term, keys: [exact.key], proxy: false });
         continue;
       }
+      // A full catalog label beats any word it contains. A shared title
+      // can refer to multiple sex-specific cancer measures.
+      const named = keysByName.get(t);
+      if (named) {
+        matches.push({ term, keys: named.slice(), proxy: false });
+        continue;
+      }
       let synonym = null;
       for (const s of SYNONYMS) {
         if (s.pattern.test(t)) {
@@ -272,6 +299,10 @@ export function loadData({ counties, measures, values, status }) {
       }
       if (synonym) {
         matches.push({ term, keys: synonym.keys.slice(), proxy: synonym.proxy });
+        continue;
+      }
+      if (t === 'income') {
+        notAvailable.push(term);
         continue;
       }
       const keys = [];

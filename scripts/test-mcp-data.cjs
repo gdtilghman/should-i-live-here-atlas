@@ -92,5 +92,5 @@ test('every packed value and status matches its layer file', { skip }, () => {
     });
   }
   assert.equal(available + missing, packed.measures.length * n);
-  assert.equal(available, 231918);
+  assert.equal(available, 231927);
 });

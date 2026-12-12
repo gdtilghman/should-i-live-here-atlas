@@ -25,14 +25,14 @@ const measureInput = z.object({
 const TOOLS = {
   list_measures: {
     description: 'List the Atlas measures: key, label, unit, period, direction, and how many of the 3,108 areas have a value. Optional text filter.',
-    inputSchema: z.object({ filter: z.string().max(60).optional() }),
+    inputSchema: z.object({ filter: z.string().max(120).optional() }),
   },
   find_measure: {
     description: 'Map plain words (for example "internet", "cancer", "crime", "cost of living") to atlas measure keys. Words the atlas has no data for come back in not_available. Those words are counted (word, day and app name only, no personal data) so the owner can consider new data.',
-    inputSchema: z.object({ terms: z.array(z.string().max(60)).min(1).max(10) }),
+    inputSchema: z.object({ terms: z.array(z.string().max(120)).min(1).max(10) }),
   },
   get_county: {
-    description: 'Atlas values for one county or Connecticut planning region, by 5-digit FIPS or "Name, State". Missing values stay null with their status and a reason for Connecticut gaps.',
+    description: 'Atlas values for one county or Connecticut planning region, by 5-digit FIPS or "Name, State". Missing values stay null with their status and a reason when available. The unit-based broadband percentage includes the FCC serviceableUnits count.',
     inputSchema: z.object({ county: z.string().max(80) }),
   },
   compare_counties: {

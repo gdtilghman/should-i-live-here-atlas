@@ -16,7 +16,14 @@ The build joins the driving-distance and general-characteristics tables by
 two decimal places, then sums both counts before dividing. Six tracts have
 published percentages above 100. Suffolk County, New York has 14 occupied
 tracts with blank values. The seven affected counties have an unavailable
-value with an explanation. The active map has 3,092 available values.
+value with an explanation. The active map has 3,101 available values.
+
+The first five digits of the tract code refer to the former Connecticut
+counties. Both tables supply a current planning-region name in `County24`.
+The regional build matches those names to Census TIGER/Line region names
+for all 879 tracts. Four have no occupied homes. All 875 others pass the
+source percentage checks. The nine new regional values use the same
+ratio of totals as the other counties.
 
 ## Broadband by unit
 
@@ -38,7 +45,7 @@ on the active map have values, including 108 confirmed zero gaps.
 ## Rebuild
 
 ```sh
-python scripts/prepare-food-access.py --source /path/to/official-usda.zip
+python scripts/prepare-food-access.py --source work/connecticut/sram-2025.zip
 python scripts/prepare-broadband-units.py --source /path/to/official-fcc.zip
 python scripts/build-shards.py
 python scripts/build-connecticut.py

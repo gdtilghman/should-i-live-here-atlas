@@ -34,17 +34,22 @@ def read_tracts(archive, member, columns):
     return result
 
 
-def build(path, counties):
+def build(path, counties, *, ct_regions=None):
     with path.open("rb") as stream:
         assert hashlib.file_digest(stream, "sha256").hexdigest() == SHA256, "Unexpected USDA source checksum"
     with ZipFile(path) as archive:
-        homes = read_tracts(archive, "SRAM General Tract Characteristics Data.csv", ["OHU2020"])
+        homes = read_tracts(archive, "SRAM General Tract Characteristics Data.csv", ["OHU2020", "County24"])
         driving = read_tracts(archive, "SRAM Driving Distance Data.csv",
-                              ["DD_SRAM_lahunv1", "DD_SRAM_lahunv1share"])
+                              ["DD_SRAM_lahunv1", "DD_SRAM_lahunv1share", "County24"])
     assert homes.keys() == driving.keys() and len(homes) == 84119
     totals = defaultdict(Counter)
-    for tract, (raw_count, raw_share) in driving.items():
+    for tract, (raw_count, raw_share, region_name) in driving.items():
         fips = tract[:5]
+        # The tract ID encodes the former county. USDA supplies the current
+        # planning region separately in both tables, so no area weights are needed.
+        if ct_regions is not None and fips.startswith("09"):
+            assert homes[tract][1] == region_name and region_name in ct_regions, tract
+            fips = ct_regions[region_name]
         if fips not in counties:
             continue
         occupied = int(homes[tract][0])
@@ -81,6 +86,10 @@ def build(path, counties):
             continue
         records[fips] = {"value": None, "status": "unavailable", "reason": reason}
     scores = [row["value"] for row in records.values() if row["status"] == "available"]
+    if ct_regions is not None:
+        assert set(totals) == set(counties) == set(ct_regions.values())
+        assert len(scores) == 9
+        return {DATASET_ID: records}
     assert len(scores) == 3100 and sum(row["inconsistent"] for row in totals.values()) == 6
     assert sum(row["missing"] for row in totals.values()) == 14
     citation = "USDA Economic Research Service, Food Access Research Atlas, SNAP-authorized Retailer Access Map."

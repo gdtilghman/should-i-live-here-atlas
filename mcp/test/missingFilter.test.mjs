@@ -24,12 +24,13 @@ test('known automated checkers are probes', () => {
     'Example-Scanner',
     'k8s-liveness',
     'HealthChecker/1.0',
+    'kitscout-free-test/1', 'KitScout/2', 'client-test/1.0',
   ]) assert.equal(isProbeClient(ua), true, ua);
 });
 
 test('AI apps and plain HTTP clients are not probes', () => {
   for (const ua of [
-    'Claude-User',
+    'Claude-User', 'openai-mcp/1.0.0', 'client-testing/1',
     'Claude-User (claude-code/2.1.0; +https://support.anthropic.com/)',
     'python-httpx/0.28.1',
     'node',

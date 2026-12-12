@@ -88,3 +88,26 @@ test('findMeasures maps plain words and reports what the atlas lacks', { skip },
   assert.deepEqual(db.findMeasures(['obesity']).matches[0].keys, ['places:obesity']);
   assert.deepEqual(db.findMeasures(['  ', 'unicorns']).not_available, ['unicorns']);
 });
+
+test('catalog labels round trip and titles beat embedded synonyms', { skip }, () => {
+  for (const { key, label, title } of db.listMeasures()) {
+    assert.deepEqual(db.findMeasures([label]).matches[0].keys, [key], label);
+    assert.ok(db.findMeasures([title]).matches[0].keys.includes(key), title);
+    assert.ok(db.listMeasures(label).some(m => m.key === key), label);
+    assert.ok(label.length <= 120);
+  }
+  const missing = ['air conditioning', 'food cost', 'income'];
+  assert.deepEqual(db.findMeasures(missing).not_available, missing);
+  assert.deepEqual(db.findMeasures(['owner cost burden']).matches[0].keys, ['community:owner-cost-burden']);
+});
+
+test('packed food and FCC values, reasons and denominators match the site', { skip }, () => {
+  for (const key of ['food:without-vehicle-over-one-road-mile', 'broadband:units-without-100-20']) {
+    for (const [fips, row] of Object.entries(layer(key).records)) {
+      const result = db.value(key, fips);
+      for (const field of ['value', 'status', 'reason', 'serviceableUnits']) {
+        assert.equal(result[field], row[field], key + ' ' + fips + ' ' + field);
+      }
+    }
+  }
+});

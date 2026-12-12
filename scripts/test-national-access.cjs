@@ -13,7 +13,12 @@ test('food access uses occupied homes as the denominator and flags defective sou
   const records = Object.values(layer.records);
   assert.equal(records.length, 3108);
   assert.equal(layer.unit, '% of occupied housing units');
-  assert.equal(records.filter(row => row.status === 'available').length, 3092);
+  assert.equal(records.filter(row => row.status === 'available').length, 3101);
+  const regions = Object.keys(layer.records).filter(k => k.startsWith('09')).sort();
+  assert.deepEqual(regions.map(k => layer.records[k].estimatedLowAccessHousingUnits),
+    [5904, 932, 1640, 3184, 974, 1134, 2479, 2555, 2848]);
+  assert.deepEqual(regions.map(k => layer.records[k].occupiedHousingUnits),
+    [388603, 117433, 73001, 179597, 38329, 47640, 228309, 113140, 232017]);
   for (const row of records) {
     if (row.status === 'available') {
       assert.ok(Number.isSafeInteger(row.occupiedHousingUnits) && row.occupiedHousingUnits > 0);

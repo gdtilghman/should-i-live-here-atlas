@@ -48,7 +48,7 @@ The site serves 76 layer shards. A build script packs their values once for MCP:
   - `values.bin`: one Float64 (little-endian) array per measure, 3,108 values, county order
     fixed. Missing or suppressed = NaN. A status code array keeps
     "unavailable", "suppressed" and "not applicable" apart (never zero).
-- 76 measures in 15 families x 3,108 areas x 8 bytes = about 1.8 MB.
+- 78 measures in 16 families x 3,108 areas x 8 bytes = about 1.8 MB.
   64-bit values keep the exact layer values, so near-ties rank as on the site.
 - Ranking calls the site's `dist/composite.js` unchanged, so the MCP and the
   site's **My priorities** give the same order for the same recipe.
@@ -63,7 +63,8 @@ the caution notes for each measure it used.
    (lower is better or higher is better). Optional text filter.
 2. `find_measure` - maps plain words to measures, for example "internet" to
    `broadband/without-100-20`, "cost of living" to median rent and median
-   home value. Unmatched words come back in `not_available`, and are logged.
+   home value. Full keys, titles and sex-specific labels take priority over
+   synonyms. A shared title returns all matching keys. Unmatched words come back in `not_available`, and are logged.
 3. `get_county` - all values for one county or planning region, by FIPS or "Name, State". A lookup for a former Connecticut county offers the overlapping regions.
 4. `compare_counties` - 2 to 10 counties side by side on chosen measures.
 5. `rank_counties` - the core tool. Inputs: measures with weights, optional
@@ -98,6 +99,13 @@ the caution notes for each measure it used.
   fewer than 10,000 residents. Rates in small counties can change a lot from
   year to year."
 - Every answer ends with the site link, so people can check the values.
+
+For the unit-based broadband measure, `get_county` and `compare_counties`
+include the FCC denominator in `serviceableUnits` when available. The
+value and percentile still describe the gap percentage. FCC locations
+can contain multiple units. The food measure includes source quality
+reasons for missing county values. Relay CDC's caution on modeled PLACES
+estimates when comparing areas.
 
 ## Request log (missing measures)
 

@@ -252,8 +252,8 @@ as well as this project.
   place causes an outcome.
 - **Missing is not zero.** Suppressed, excluded or unavailable values stay
   empty. The app shows them apart from a true zero.
-- **Some areas have gaps.** Connecticut has planning-region data in 55 of
-  the 78 measures. Five disaster measures have partial coverage, and 23
+- **Some areas have gaps.** Connecticut has planning-region data in 56 of
+  the 78 measures. Five disaster measures have partial coverage, and 22
   measures, including cancer incidence, have no regional values. The map
   and MCP explain missing values. [Connecticut source audit](docs/connecticut-gap-audit.md)
 - **Some sources warn against ranking.** The CDC advises against ranking

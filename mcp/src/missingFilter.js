@@ -5,7 +5,7 @@
 const PROBE_NAMES = [
   'mcpbeat', 'alalanet-prober', 'addrbook-probe', 'mcpstationbot', 'proofbench',
   'agentrankprobe', 'annalistchecks', 'histor/', 'mcptry.com', 'pulsefeed',
-  'brickbluebot', 'moonglade', 'lowdown-scanner', 'factanker',
+  'brickbluebot', 'moonglade', 'lowdown-scanner', 'factanker', 'kitscout',
 ];
 const PROBE_WORDS = [
   'probe', 'prober', 'scanner', 'crawler', 'liveness', 'health',
@@ -27,7 +27,7 @@ const MAX_TERM = 80;
 export function isProbeClient(ua) {
   if (typeof ua !== 'string' || !ua) return false;
   const s = ua.toLowerCase();
-  return PROBE_NAMES.some(n => s.includes(n)) || PROBE_WORDS.some(w => s.includes(w));
+  return /-test\b/.test(s) || PROBE_NAMES.some(n => s.includes(n)) || PROBE_WORDS.some(w => s.includes(w));
 }
 
 // True for placeholder or test values that are not real measure requests.
