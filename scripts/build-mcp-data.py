@@ -97,7 +97,7 @@ def main():
                     "sourceUrl": dataset.get("sourceUrl") or family_source_url or "",
                     "citation": dataset.get("citation") or family_citation or "",
                     "note": dataset.get("note") or "",
-                    "familyNote": family_note,
+                    "familyNote": "" if dataset["id"] == "food-insecurity" else family_note,
                     "connecticutGap": dataset.get("connecticutGap"),
                 }
             )
@@ -149,7 +149,17 @@ def main():
                 else:
                     assert count is None
             measure["serviceableUnits"] = units
-        if measure["family"] == "food":
+        fields = {
+            "community:median-household-income": ["moe"],
+            "community:housing-units": ["moe"],
+            "food:grocery-stores-per-1000": ["storeCount"],
+            "food:low-income-low-access": ["tractResidents", "population2020"],
+            "places:food-insecurity": ["low", "high", "crude", "crudeLow", "crudeHigh"],
+        }.get(measure["key"])
+        if fields:
+            measure["details"] = {field: [records[row["fips"]].get(field) for row in county_rows]
+                                  for field in fields}
+        if measure["family"] == "food" or fields:
             measure["reasons"] = {k: v["reason"] for k, v in records.items() if v.get("reason")}
         reasons = {fips: records[fips]["reason"] for fips in connecticut["population"]
                    if records[fips]["status"] != "available" and records[fips].get("reason")}

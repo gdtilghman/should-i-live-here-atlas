@@ -24,7 +24,7 @@ const measureInput = z.object({
 
 const TOOLS = {
   list_measures: {
-    description: 'List the Atlas measures: key, label, unit, period, direction, and how many of the 3,108 areas have a value. Optional text filter.',
+    description: 'List the Atlas measures: key, label, unit, period, direction, ranking eligibility (scoreEligible), and how many of the 3,108 areas have a value. Optional text filter.',
     inputSchema: z.object({ filter: z.string().max(120).optional() }),
   },
   find_measure: {
@@ -36,11 +36,11 @@ const TOOLS = {
     inputSchema: z.object({ county: z.string().max(80) }),
   },
   compare_counties: {
-    description: 'Compare 2 to 10 counties or planning regions on chosen measures.',
+    description: 'Compare 2 to 10 counties or planning regions. For income and housing units, moe is the 90% margin of error. Food insecurity includes 95% limits and crude estimates. Missing values stay null.',
     inputSchema: z.object({ counties: z.array(z.string().max(80)).min(2).max(10), measures: z.array(z.string().max(80)).min(1).max(10) }),
   },
   rank_counties: {
-    description: 'Rank counties in the lower 48 states on weighted measures, with the same scoring as the site\'s My priorities. Rank 1 has the lowest concern score. Counties with missing data are left out, never scored as low. Optional limits and state filter. Read the cautions in every answer.',
+    description: 'Rank counties in the lower 48 states on weighted measures, with the same scoring as the site\'s My priorities. Rank 1 has the lowest concern score. Counties with missing data are left out, never scored as low. Use only measures with scoreEligible true. Optional limits and state filter. Read the cautions in every answer.',
     inputSchema: z.object({
       measures: z.array(measureInput).min(1).max(10),
       state: z.string().max(40).optional().describe('State name, postal code or 2-digit FIPS.'),

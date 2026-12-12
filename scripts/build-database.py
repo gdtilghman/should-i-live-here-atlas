@@ -45,6 +45,7 @@ CREATE TABLE dataset (
   unit         TEXT,
   period       TEXT,
   direction    TEXT NOT NULL,
+  score_eligible INTEGER NOT NULL CHECK (score_eligible IN (0,1)),
   -- NULL, or 'best-case' when the source's not-applicable means no exposure.
   not_applicable_means TEXT CHECK (not_applicable_means IS NULL
                                    OR not_applicable_means = 'best-case'),
@@ -128,7 +129,7 @@ def load_values(db, data_dir, normalized_path):
             datasets.append((
                 key, family, dataset["id"], dataset.get("title"),
                 dataset.get("unit"), dataset.get("period"),
-                dataset.get("direction") or "higher-worse",
+                dataset.get("direction") or "higher-worse", int(dataset.get("scoreEligible", True)),
                 dataset.get("notApplicableMeans"),
                 dataset.get("sourceUrl") or source.get("sourceUrl"),
                 dataset.get("note") or source.get("note"),
@@ -155,10 +156,10 @@ def load_values(db, data_dir, normalized_path):
                                scaled.get("scaled"), 1 if scaled.get("extreme") else 0))
 
     db.executemany(
-        """INSERT INTO dataset (key, family, id, title, unit, period, direction,
+        """INSERT INTO dataset (key, family, id, title, unit, period, direction, score_eligible,
              not_applicable_means, source_url, note, scale_min, scale_max,
              scale_fence, scale_count, has_extremes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", datasets)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", datasets)
     db.executemany(
         """INSERT INTO value (dataset_key, fips, status, value, scaled, extreme)
            VALUES (?, ?, ?, ?, ?, ?)""", values)

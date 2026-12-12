@@ -7,7 +7,7 @@
     <title>Should I Live Here: county data atlas</title>
     <link rel="icon" href="data:,">
     <link rel="preload" href="./vendor/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./style.css?v=whats-new">
+    <link rel="stylesheet" href="./style.css?v=food-income">
     <script>
       // Weather Desk is the default look. The Night view button switches to the
       // dark Night Observatory. Read the saved choice before first paint.
@@ -41,7 +41,7 @@
     <script src="./geometry-decode.js?v=ct-2023" defer></script>
     <script src="./overlay-spatial.js" defer></script>
     <script src="./overlays.js?v=release-timeline" defer></script>
-    <script src="./app.js?v=release-announcement" defer></script>
+    <script src="./app.js?v=food-income" defer></script>
     <script src="./terms.js" defer></script>
     <script src="./sources.js" defer></script>
   </head>
@@ -55,20 +55,23 @@
           <h1>Should I Live Here?</h1>
           <p class="lede">Compare counties side by side. The values do not tell you where to live.</p>
         </div>
-        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-announcement="food-access-ct-20261211" hidden>
+        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-announcement="food-income-20261211" hidden>
           <div class="release-heading">
             <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> What’s new</h2>
             <button class="release-dismiss" type="button" id="dismiss-release-shortcuts" aria-label="Dismiss what’s new">Dismiss</button>
           </div>
-          <p class="release-summary">Food access now covers all nine Connecticut regions. Ask the Atlas MCP for FCC broadband unit counts, too.</p>
+          <p class="release-summary">Explore grocery access, household income and housing units. Adult food insecurity estimates cover 37 states.</p>
           <div class="release-shortcut-buttons">
-            <button type="button" data-family="food" data-measure="without-vehicle-over-one-road-mile" disabled>Food access <span aria-hidden="true">→</span></button>
-            <button type="button" data-family="broadband" data-measure="units-without-100-20" disabled>Broadband by unit <span aria-hidden="true">→</span></button>
+            <button type="button" data-family="food" data-measure="low-grocery-access" disabled>Grocery access <span aria-hidden="true">→</span></button>
+            <button type="button" data-family="places" data-measure="food-insecurity" disabled>Food insecurity <span aria-hidden="true">→</span></button>
+            <button type="button" data-family="community" data-measure="median-household-income" disabled>Income <span aria-hidden="true">→</span></button>
             <a href="./whats-new.html">All updates <span aria-hidden="true">→</span></a>
           </div>
           <details class="release-earlier">
             <summary>Earlier map additions</summary>
             <div class="release-shortcut-buttons">
+              <button type="button" data-family="food" data-measure="without-vehicle-over-one-road-mile" disabled>SNAP access <span aria-hidden="true">→</span></button>
+              <button type="button" data-family="broadband" data-measure="units-without-100-20" disabled>Broadband by unit <span aria-hidden="true">→</span></button>
               <button type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
               <a href="./release-timeline.html">Cancer timeline <span aria-hidden="true">→</span></a>
               <button type="button" data-place="schools" disabled>Schools <span aria-hidden="true">→</span></button>
@@ -97,7 +100,7 @@
           <select id="data-family" disabled>
             <option value="cancer">Cancer incidence</option>
             <option value="disasters">Natural disasters</option>
-            <option value="community">Housing &amp; commute</option>
+            <option value="community">Housing, income &amp; commute</option>
             <option value="hazards">Modeled hazards</option>
             <option value="healthcare">Primary care shortage</option>
             <option value="employment">Unemployment</option>

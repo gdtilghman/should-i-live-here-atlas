@@ -45,6 +45,21 @@ export function cautionsFor(db, keys, { small = false, population = false, topTi
   if (keys.includes('food:without-vehicle-over-one-road-mile')) {
     cautions.push('This estimate counts occupied homes without a vehicle more than one road mile from a SNAP retailer. It does not measure food insecurity or distance from a particular address.');
   }
+  if (keys.includes('food:low-grocery-access')) {
+    cautions.push('This is a county percentage beyond distance thresholds in 2019. It cannot identify the nearest supermarket or give directions.');
+  }
+  if (keys.includes('food:low-income-low-access')) {
+    cautions.push('The tract measure counts all residents of qualifying tracts. SNAP retailers include stores smaller than supermarkets.');
+  }
+  if (keys.includes('food:grocery-stores-per-1000')) {
+    cautions.push('The rate uses 2020 grocery stores. Missing counts can reflect suppression. They do not indicate zero stores.');
+  }
+  if (keys.includes('community:housing-units') || keys.includes('community:median-household-income')) {
+    cautions.push('Census estimates include a 90% margin of error in moe. Housing units include occupied and vacant homes.');
+  }
+  if (keys.includes('places:food-insecurity')) {
+    cautions.push('Adult food insecurity covers 37 states. Values are age-adjusted percentages with 95% confidence limits. Missing estimates are unavailable.');
+  }
   if (keys.some(k => k.startsWith('places:'))) {
     cautions.push(CAUTIONS.places);
   }

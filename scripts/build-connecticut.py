@@ -351,8 +351,8 @@ def migrate_families(regional, baseline, scratch, notes):
             dataset["min"], dataset["max"] = min(nums), max(nums)
             audit[family][identifier] = dict(sorted(Counter(r["status"] for r in incoming.values()).items()))
         write(scratch / f"{family}.json", payload)
-    assert sum(map(len, audit.values())) == 78
-    assert sum(len(audit[key]) for key in READY) == 56
+    assert sum(map(len, audit.values())) == 84
+    assert sum(bool(c.get('available')) for family in audit.values() for c in family.values()) == 60
     return shards, audit
 
 
@@ -380,6 +380,9 @@ def main():
                 "employment": labor_force(source, regions), "healthcare": healthcare(source),
                 "hazards": hazards(source), "wildfire": wildfire(source), "traffic": traffic_records,
                 "climate": climate_records, "disasters": disaster_records}
+    for family, records in read(source / "comparisons.json").items():
+        assert regional[family].keys().isdisjoint(records)
+        regional[family].update(records)
     scratch = source / "families"
     notes = {"climate": climate["REGION_NOTE"], "disasters": disasters["NOTE"]}
     shards, audit = migrate_families(regional, DATA, scratch, notes)

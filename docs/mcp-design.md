@@ -48,7 +48,8 @@ The site serves 76 layer shards. A build script packs their values once for MCP:
   - `values.bin`: one Float64 (little-endian) array per measure, 3,108 values, county order
     fixed. Missing or suppressed = NaN. A status code array keeps
     "unavailable", "suppressed" and "not applicable" apart (never zero).
-- 78 measures in 16 families x 3,108 areas x 8 bytes = about 1.8 MB.
+- 84 measures in 16 families x 3,108 areas x 8 bytes = about 2.1 MB.
+  Comparison-only measures have `scoreEligible: false`, no direction and no percentile.
   64-bit values keep the exact layer values, so near-ties rank as on the site.
 - Ranking calls the site's `dist/composite.js` unchanged, so the MCP and the
   site's **My priorities** give the same order for the same recipe.

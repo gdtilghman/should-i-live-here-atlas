@@ -55,7 +55,7 @@ test('measures follow the manifest, with no extras', { skip }, () => {
     assert.equal(m.sourceUrl, d.sourceUrl || entry.sourceUrl || '', m.key);
     assert.equal(m.citation, d.citation || entry.citation || '', m.key);
     assert.equal(m.note, d.note || '', m.key);
-    assert.equal(m.familyNote, entry.note || '', m.key);
+    assert.equal(m.familyNote, d.id === 'food-insecurity' ? '' : entry.note || '', m.key);
   });
   const crime = packed.measures.find(m => m.key === 'crime:violent-crime');
   assert.match(crime.note, /The FBI advises against ranking places with these data\./);
@@ -77,6 +77,9 @@ test('every packed value and status matches its layer file', { skip }, () => {
     const layer = read(`dist/data/atlas-ct-2023/layers/${file}`);
     counties.forEach((c, ci) => {
       const r = layer.records[c.fips];
+      for (const [field, column] of Object.entries(m.details || {})) {
+        assert.equal(column[ci], r[field] ?? null, m.key + ' ' + c.fips + ' ' + field);
+      }
       const i = m.index * n + ci;
       const ok = r && r.status === 'available' && Number.isFinite(r.value);
       if (ok) {
@@ -92,5 +95,5 @@ test('every packed value and status matches its layer file', { skip }, () => {
     });
   }
   assert.equal(available + missing, packed.measures.length * n);
-  assert.equal(available, 231927);
+  assert.equal(available, 248813);
 });

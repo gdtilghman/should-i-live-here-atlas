@@ -7,13 +7,13 @@ const path = require('path');
 const data = path.join(__dirname, '..', 'dist', 'data');
 const read = file => JSON.parse(fs.readFileSync(path.join(data, file), 'utf8'));
 
-test('places family present in manifest with exactly 15 datasets', () => {
+test('places family present in manifest with exactly 16 datasets', () => {
   const manifest = read('layers/manifest.json');
   assert.ok(manifest.families.places, 'places family absent from the manifest');
   const datasets = manifest.families.places.datasets;
-  assert.equal(datasets.length, 15, 'places must have exactly 15 datasets');
+  assert.equal(datasets.length, 16, 'places must have exactly 16 datasets');
   const ids = datasets.map(d => d.id);
-  assert.deepEqual(ids, ['asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured'], `places dataset ids mismatch: ${JSON.stringify(ids)}`);
+  assert.deepEqual(ids, ['asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured', 'food-insecurity'], `places dataset ids mismatch: ${JSON.stringify(ids)}`);
   datasets.forEach(dataset => {
     assert.ok(dataset.file, `places:${dataset.id} missing file`);
     assert.equal(dataset.recordCount, 3107, `places:${dataset.id} record count mismatch`);
