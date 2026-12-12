@@ -13,6 +13,16 @@ import { logMissing } from './log.js';
 
 const db = loadData({ counties, measures, values, status });
 const SITE = 'https://shouldilivehere.org/';
+const AREA_COUNT = db.countyCount.toLocaleString('en-US');
+const SERVER_INFO = {
+  name: 'should-i-live-here',
+  version: '0.1.0',
+  title: 'Should I Live Here?',
+  websiteUrl: SITE,
+  description: `Compare ${AREA_COUNT} counties and equivalent areas across the lower 48 U.S. states using ${db.measures.length} measures from public federal sources. ` +
+    'Explore housing, property taxes, health care, crime, climate, broadband and natural hazards. ' +
+    'Compare places side by side or rank counties by weighting eligible measures that matter to you.',
+};
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
 const measureInput = z.object({
@@ -24,7 +34,7 @@ const measureInput = z.object({
 
 const TOOLS = {
   list_measures: {
-    description: 'List the Atlas measures: key, label, unit, period, direction, ranking eligibility (scoreEligible), and how many of the 3,108 areas have a value. Optional text filter.',
+    description: `List the Atlas measures: key, label, unit, period, direction, ranking eligibility (scoreEligible), and how many of the ${AREA_COUNT} areas have a value. Optional text filter.`,
     inputSchema: z.object({ filter: z.string().max(120).optional() }),
   },
   find_measure: {
@@ -64,8 +74,9 @@ function missingLogger(env, request, ctx) {
 }
 
 function createServer(env, request, ctx) {
-  const server = new McpServer({ name: 'should-i-live-here', version: '0.1.0' },
-    { instructions: `Public federal data for 3,108 county-equivalent areas in the lower 48, including Connecticut’s nine planning regions. Relay missing-data reasons and cautions. Link to ${SITE} so people can check the values.` });
+  const server = new McpServer(SERVER_INFO, {
+    instructions: `${SERVER_INFO.description} Coverage includes Connecticut’s nine planning regions. Relay missing-data reasons and cautions. Link to ${SITE} so people can check the values.`,
+  });
   const handlers = createHandlers(db, { logMissing: missingLogger(env, request, ctx) });
   for (const [name, config] of Object.entries(TOOLS)) {
     server.registerTool(name, { ...config, annotations: READ_ONLY }, async args => {
@@ -81,7 +92,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/mcp') return createMcpHandler(() => createServer(env, request, ctx))(request, env, ctx);
     if (url.pathname === '/') {
-      return new Response(`Should I Live Here? MCP server\n\nAdd this URL to your AI app: ${url.origin}/mcp\nThe atlas: ${SITE}\nCode: https://github.com/gdtilghman/should-i-live-here-atlas\n`,
+      return new Response(`${SERVER_INFO.title} MCP server\n\n${SERVER_INFO.description}\n\nAdd this URL to your AI app: ${url.origin}/mcp\nThe atlas: ${SITE}\nCode: https://github.com/gdtilghman/should-i-live-here-atlas\n`,
         { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     return new Response('Not found', { status: 404 });
