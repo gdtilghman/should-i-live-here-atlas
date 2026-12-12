@@ -302,7 +302,7 @@
   const FAMILY_LABELS = {
     cancer: "Cancer incidence",
     disasters: "Natural disasters",
-    community: "Housing & commute",
+    community: "Housing, income & commute",
     hazards: "Modeled hazards",
     healthcare: "Primary care shortage",
     employment: "Unemployment",
@@ -403,6 +403,7 @@
     if (!Number.isFinite(value)) return "—";
     if (isCompositeView()) return new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
     if (app.family === "broadband" && usesServiceableUnits(activeDataset())) return genericValueFormat(value);
+    if (app.family === "community" && activeDataset()?.scoreEligible === false) return valueFormat(value);
     if (!isTrendView()) return familyValueFormat(value);
     return new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
   }
@@ -2346,6 +2347,7 @@
       const value = document.createElement("p");
       value.className = "fact-value";
       value.textContent = metricValueFormat(record.value);
+      if (value.textContent.length >= 7) value.classList.add("fact-value--long");
       const unit = document.createElement("p");
       unit.className = "fact-unit";
       unit.textContent = unitLabel(dataset);
@@ -2570,6 +2572,7 @@
             ["Status", statusLabel(record)],
             ["Period", dataset.period || "Unavailable"],
             ["Margin of error (90%)", Number.isFinite(record?.moe) ? `±${familyValueFormat(record.moe, "community")}` : "Unavailable"],
+            dataset.scoreEligible === false ? ["Use", "Map and comparison only"] :
             ["Comparison direction", dataset.direction === "higher-better" ? "Lower values raise the concern score" : "Higher values raise the concern score"]
           ]
       : app.family === "healthcare"
@@ -2599,7 +2602,14 @@
             ...(usesServiceableUnits(dataset) ? [["FCC serviceable units", Number.isFinite(record?.serviceableUnits) ? record.serviceableUnits.toLocaleString() : "Unavailable"]] : []),
             ["Calculation", "100% − reported access"]
           ]
-      : app.family === "food"
+      : app.family === "food" && dataset.id === "grocery-stores-per-1000"
+        ? [["Status", statusLabel(record)], ["Period", displayPeriod(dataset)],
+           ["Grocery stores", record?.storeCount?.toLocaleString("en-US") ?? "Unavailable"]]
+      : app.family === "food" && dataset.id === "low-income-low-access"
+        ? [["Status", statusLabel(record)], ["Period", displayPeriod(dataset)],
+           ["Residents in qualifying tracts", record?.tractResidents?.toLocaleString("en-US") ?? "Unavailable"],
+           ["Total residents (2020)", record?.population2020?.toLocaleString("en-US") ?? "Unavailable"]]
+      : app.family === "food" && dataset.id === "without-vehicle-over-one-road-mile"
         ? [
             ["Status", statusLabel(record)],
             ["Retailer locations", displayPeriod(dataset)],
@@ -2609,10 +2619,10 @@
       : app.family === "places"
         ? [
             ["Status", statusLabel(record)],
-            ["Period", "2022"],
+            ["Period", displayPeriod(dataset)],
             ["Map value, adjusted for age", isAvailable(record) && Number.isFinite(record?.value) && Number.isFinite(record?.low) && Number.isFinite(record?.high) ? `${metricValueFormat(record.value)}% (95% likely range ${valueFormat(record.low)}–${valueFormat(record.high)}%)` : statusLabel(record)],
             ["Share before age adjustment", isAvailable(record) && Number.isFinite(record?.crude) && Number.isFinite(record?.crudeLow) && Number.isFinite(record?.crudeHigh) ? `${metricValueFormat(record.crude)}% (95% likely range ${valueFormat(record.crudeLow)}–${valueFormat(record.crudeHigh)}%)` : "Unavailable"],
-            ["Source", "CDC PLACES 2024 release (BRFSS 2022)"]
+            ["Source", dataset.source]
           ]
       : app.family === "air"
         ? [
@@ -2901,6 +2911,8 @@
     if (app.family === "community") return "County estimates describe local conditions. They do not determine one household's experience.";
     if (app.family === "healthcare") return "An administrative priority score for placing clinicians. It is not a measured count of doctors. It is not anyone's personal access to care.";
     if (app.family === "employment") return "The share of county residents who are unemployed and available for work. The value uses where people live. It is not job openings. It is not one person's chance of employment.";
+    if (app.family === "food" && activeDataset()?.scoreEligible === false) return "For maps and comparisons only. Check the year and the type of store before comparing areas.";
+    if (app.family === "places" && activeDataset()?.id === "food-insecurity") return "Modeled adult food insecurity in 37 states. Areas without an estimate are marked unavailable. This measure is for comparison only.";
     if (app.family === "food") return "Estimated share of occupied homes that lack a vehicle and are more than one road mile from a SNAP-authorized retailer.";
     if (app.family === "broadband" && usesServiceableUnits(activeDataset())) return "The share of FCC serviceable units without reported residential fixed terrestrial access at 100/20 Mbps or faster.";
     if (app.family === "broadband") return "The share of residents who do not have reported access to fixed land-based broadband at 100/20 Mbps or faster. The value shows advertised availability. It is not measured speed, reliability, price, or a guarantee at an address.";
@@ -2965,8 +2977,8 @@
       : app.family === "disasters"
         ? "FEMA OpenFEMA"
         : dataset?.source || collection?.source || FAMILY_LABELS[app.family];
-    const notes = [...new Set([dataset?.note, usesServiceableUnits(dataset) ? null : collection?.note].filter(Boolean))];
-    elements.sourceStatus.textContent = [sourceName, displayPeriod(dataset), app.geo?.source, ...notes].filter(Boolean).join(" · ") || "Source details unavailable.";
+    const notes = [...new Set([dataset?.note, usesServiceableUnits(dataset) || dataset?.id === "food-insecurity" ? null : collection?.note].filter(Boolean))];
+    elements.sourceStatus.textContent = [sourceName, displayPeriod(dataset), app.geo?.source?.replace(/\.$/, ""), ...notes].filter(Boolean).join(" · ") || "Source details unavailable.";
     const sourceUrl = sourceUrlForDataset(collection, dataset);
     if (sourceUrl) {
       elements.sourceLink.href = sourceUrl;

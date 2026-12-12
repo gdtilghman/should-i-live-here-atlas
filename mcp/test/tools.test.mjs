@@ -21,8 +21,8 @@ test('the six tools exist, read-only', { skip }, () => {
 test('list_measures', { skip }, async () => {
   const { h } = handlers();
   const all = await h.list_measures({});
-  assert.equal(all.count, 78);
-  assert.equal(all.measures.length, 78);
+  assert.equal(all.count, 84);
+  assert.equal(all.measures.length, 84);
   const crime = await h.list_measures({ filter: 'crime' });
   assert.equal(crime.count, 2);
 });
@@ -58,7 +58,7 @@ test('get_county returns values with status, never invented', { skip }, async ()
   const { h } = handlers();
   const r = await h.get_county({ county: 'Los Angeles, CA' });
   assert.deepEqual(r.county, { fips: '06037', name: 'Los Angeles County', state: 'California', population: 9848406 });
-  assert.equal(r.values.length, 78);
+  assert.equal(r.values.length, 84);
   const crime = r.values.find(v => v.key === 'crime:violent-crime');
   const ref = layer('crime:violent-crime').records['06037'];
   assert.equal(crime.status, ref.status);
@@ -66,6 +66,10 @@ test('get_county returns values with status, never invented', { skip }, async ()
   for (const v of r.values) {
     const fields = ['key', 'label', 'percentile', 'period', 'status', 'unit', 'value'];
     if (v.key === 'broadband:units-without-100-20') fields.push('serviceableUnits');
+    if (v.key === 'places:food-insecurity') fields.push('low', 'high', 'crude', 'crudeLow', 'crudeHigh');
+    if (v.key === 'food:grocery-stores-per-1000') fields.push('storeCount');
+    if (v.key === 'food:low-income-low-access') fields.push('tractResidents', 'population2020');
+    if (['community:housing-units', 'community:median-household-income'].includes(v.key)) fields.push('moe');
     assert.deepEqual(Object.keys(v).sort(), fields.sort());
     if (v.status !== 'available') { assert.equal(v.value, null); assert.equal(v.percentile, null); }
   }
@@ -118,7 +122,7 @@ test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, as
   assert.equal(region.county.name, 'Capitol Planning Region');
   assert.equal(region.county.fips, '09110');
   assert.equal(region.county.population, 969029);
-  assert.equal(region.values.length, 78);
+  assert.equal(region.values.length, 84);
   const measures = new Map(region.values.map(row => [row.key, row]));
   assert.equal(measures.get('employment:unemployment-rate').value, 4.1);
   assert.equal(measures.get('cancer:001').value, null);
@@ -169,11 +173,12 @@ test('lookup distinguishes access, FCC units and absent measures', { skip }, asy
     const result = await h.find_measure({ terms: [filter] });
     assert.deepEqual(result.matches[0].keys, [key]);
     assert.equal(result.matches[0].proxy, filter.endsWith('locations'));
-    assert.deepEqual((await h.list_measures({ filter })).measures.map(m => m.key), [key]);
+    const listed = (await h.list_measures({ filter })).measures.map(m => m.key);
+    // The broader catalog search also matches the tract measure by title.
+    assert.deepEqual(listed, key === food ? [food, 'food:low-income-low-access'] : [key]);
   }
   assert.deepEqual(logged, []);
-  const missing = ['food deserts', 'food insecurity', 'grocery', 'grocery access', 'grocery stores',
-    'nearest supermarket', 'median household income', 'residential units'];
+  const missing = ['grocery prices', 'child hunger', 'vacant homes for sale'];
   assert.deepEqual((await h.find_measure({ terms: missing })).not_available, missing);
   assert.deepEqual(logged, missing);
   const comparison = await h.compare_counties({ counties: ['09110', '06037', '36103'], measures: [food, units] });
@@ -189,4 +194,44 @@ test('lookup distinguishes access, FCC units and absent measures', { skip }, asy
   assert.equal(rank.compared, 9);
   const places = await h.find_measure({ terms: ['asthma'] });
   assert.ok(places.cautions.some(c => c.includes('CDC PLACES')));
+});
+
+test('food, income and housing comparisons preserve gaps, uncertainty and ranking limits', { skip }, async () => {
+  const { h, logged } = handlers();
+  const fields = [
+    ['food:grocery-stores-per-1000', 2201, ['grocery', 'grocery stores']],
+    ['food:low-grocery-access', 3099, ['grocery access', 'nearest supermarket']],
+    ['food:low-income-low-access', 3108, ['food deserts', 'low income low access']],
+    ['places:food-insecurity', 2263, ['food insecurity', 'adult food insecurity']],
+    ['community:median-household-income', 3107, ['income', 'median household income']],
+    ['community:housing-units', 3108, ['residential units', 'housing units']],
+  ];
+  const catalog = (await h.list_measures({})).measures;
+  for (const [key, count, terms] of fields) {
+    const match = await h.find_measure({ terms });
+    assert.deepEqual(match.not_available, []);
+    assert.deepEqual(match.matches.map(m => m.keys), [[key], [key]]);
+    for (const m of match.matches) assert.equal(m.proxy, ['food deserts', 'nearest supermarket'].includes(m.term));
+    assert.equal(catalog.find(m => m.key === key).available, count);
+    assert.match((await h.rank_counties({ measures: [{ key }] })).error, /without a ranking/);
+  }
+  assert.deepEqual(logged, []);
+  const { rows } = await h.compare_counties({
+    counties: ['06037', '09110', '48201', '35011'], measures: fields.map(([key]) => key),
+  });
+  assert.ok(rows.every(r => r.values.every(v => v.percentile === null)));
+  const [stores, distance, tracts, adults, income, units] = rows.map(r => r.values);
+  assert.equal(stores[0].storeCount, 1908);
+  assert.equal(stores[3].value, null);
+  assert.match(distance[1].reason, /former Connecticut counties/);
+  assert.equal(tracts[1].tractResidents, 35244);
+  assert.equal(tracts[1].population2020, 976248);
+  assert.deepEqual([adults[0].low, adults[0].value, adults[0].high, adults[0].crude], [17.4, 21, 24.6, 20.7]);
+  assert.equal(adults[2].value, null);
+  assert.match(adults[2].reason, /optional/);
+  assert.equal(income[1].value, 93394);
+  assert.equal(income[1].moe, 1372);
+  assert.equal(income[3].value, null);
+  assert.equal(units[0].value, 3650466);
+  assert.equal(units[0].moe, 972);
 });

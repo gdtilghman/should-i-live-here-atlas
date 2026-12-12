@@ -69,6 +69,8 @@ def rank(db, recipe):
     placeholders = ",".join("(?, ?)" for _ in recipe)
     parameters = []
     for key, weight in recipe:
+        if db.execute("SELECT score_eligible FROM dataset WHERE key = ?", (key,)).fetchone() != (1,):
+            raise SystemExit(f"Unknown or comparison-only measure: {key}")
         parameters.extend([key, weight / total])
 
     # COUNT(*) = len(recipe) proves every selected input produced a row for

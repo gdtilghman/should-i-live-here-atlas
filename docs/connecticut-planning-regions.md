@@ -38,7 +38,12 @@ nine values from the source’s current region names. FCC unit coverage still
 uses former counties. The result is 56 measures with 479 numeric region values
 and 22 measures without any. [Food and broadband sources](national-access-source-audit.md)
 
-All 78 active shards have an explicit record for each of the nine regions.
+The [food, income and housing additions](food-income-source-audit.md)
+supply 36 more regional values across four measures. The two historical
+USDA grocery measures use the former counties. There are now 515 numeric
+values in 60 measures, with 24 measures unavailable across all nine regions.
+
+All 84 active shards have an explicit record for each of the nine regions.
 Tests compare the other 3,099 records in every shard with the previous release.
 National color scales and rankings use the new coverage.
 
@@ -91,9 +96,13 @@ town-based former-county lookup, and the point-join totals.
   designations. [FEMA source and validation](connecticut-gap-audit.md#major-disaster-declarations)
 
 Install `numpy`, `pyshp`, `shapely` 2.2 or later with GEOS coverage
-simplification, and `openpyxl` in the build environment. Run:
+simplification, and `openpyxl` in the build environment.
+
+See the [additional comparison inputs](food-income-source-audit.md) before rebuilding.
 
 ```sh
+python scripts/prepare-comparisons.py
+python scripts/build-shards.py
 python scripts/build-connecticut.py --source work/connecticut
 python scripts/build-mcp-data.py
 node --test scripts/test-connecticut.cjs scripts/test-geometry.cjs scripts/test-mcp-data.cjs

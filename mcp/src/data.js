@@ -36,6 +36,14 @@ const SYNONYM_GROUPS = [
   { words: ['owner cost burden', 'owner housing cost burden'], keys: ['community:owner-cost-burden'], proxy: false },
   { words: ['rent burden'], keys: ['community:rent-burden'], proxy: false },
   { words: ['rent'], keys: ['community:median-rent'], proxy: true },
+  { words: ['grocery', 'grocery stores', 'grocery store density'], keys: ['food:grocery-stores-per-1000'], proxy: false },
+  { words: ['grocery access', 'supermarket access', 'low grocery access'], keys: ['food:low-grocery-access'], proxy: false },
+  { words: ['nearest supermarket', 'nearest grocery store'], keys: ['food:low-grocery-access'], proxy: true },
+  { words: ['food desert', 'food deserts'], keys: ['food:low-income-low-access'], proxy: true },
+  { words: ['low income low access', 'low-income low-access', 'lila'], keys: ['food:low-income-low-access'], proxy: false },
+  { words: ['adult food insecurity', 'food insecurity'], keys: ['places:food-insecurity'], proxy: false },
+  { words: ['income', 'median household income', 'median income', 'household income'], keys: ['community:median-household-income'], proxy: false },
+  { words: ['residential units', 'housing units', 'total housing units'], keys: ['community:housing-units'], proxy: false },
   { words: ['food access', 'snap retailer access', 'snap-authorized retailer access', 'snap store access'], keys: ['food:without-vehicle-over-one-road-mile'], proxy: false },
   { words: ['broadband units', 'serviceable unit broadband', 'residential broadband units',
     'residential serviceable units', 'broadband serviceable units', 'residential broadband serviceable units'], keys: ['broadband:units-without-100-20'], proxy: false },
@@ -78,7 +86,7 @@ for (const group of SYNONYM_GROUPS) {
   for (const word of group.words) {
     const phrase = normalizeName(word);
     // Short, generic words like "cost" should not capture "food cost".
-    const standalone = phrase === 'air' || phrase === 'cost';
+    const standalone = ['air', 'cost', 'income', 'grocery'].includes(phrase);
     SYNONYMS.push({
       phrase,
       pattern: standalone ? new RegExp('^' + phrase + '$') : new RegExp('\\b' + escapeRegExp(phrase) + '\\b'),
@@ -178,6 +186,9 @@ export function loadData({ counties, measures, values, status }) {
     if (code === 0) {
       const result = { status: 'available', value: valuesArr[pos] };
       if (m.serviceableUnits) result.serviceableUnits = m.serviceableUnits[countyIndex];
+      if (m.details) {
+        for (const [field, column] of Object.entries(m.details)) result[field] = column[countyIndex];
+      }
       return result;
     }
     const reason = m.reasons?.[fips] ?? (fips.startsWith('09') ? m.connecticutReasons?.[fips] || m.connecticutGap : null);
@@ -301,10 +312,6 @@ export function loadData({ counties, measures, values, status }) {
         matches.push({ term, keys: synonym.keys.slice(), proxy: synonym.proxy });
         continue;
       }
-      if (t === 'income') {
-        notAvailable.push(term);
-        continue;
-      }
       const keys = [];
       for (const entry of searchableTitles) {
         if (entry.title.includes(t)) {
@@ -336,7 +343,7 @@ export function loadData({ counties, measures, values, status }) {
   function percentile(key, fips) {
     const m = measureByKey.get(key);
     const countyIndex = countyIndexByFips.get(fips);
-    if (!m || countyIndex === undefined) return null;
+    if (!m || m.scoreEligible === false || countyIndex === undefined) return null;
     const pos = m.index * countyCount + countyIndex;
     if (statusArr[pos] !== 0) return null;
     const sorted = availableValuesSorted(m);

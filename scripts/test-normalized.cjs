@@ -52,7 +52,7 @@ test('the Python scale statistics match the browser', { skip }, () => {
       datasets++;
     }
   }
-  assert.strictEqual(datasets, 78, `expected 78 datasets, compared ${datasets}`);
+  assert.strictEqual(datasets, 84, `expected 84 datasets, compared ${datasets}`);
 });
 
 test('every county score matches the browser', { skip }, () => {
@@ -89,9 +89,9 @@ test('every county score matches the browser', { skip }, () => {
 
   assert.deepStrictEqual(failures.slice(0, 5), [],
     `${failures.length} records disagree with the browser`);
-  assert.strictEqual(records, 242346, `expected 242,346 records, compared ${records}`);
+  assert.strictEqual(records, 260988, `expected 260,988 records, compared ${records}`);
   // Available values and the 3,497 explicitly designated best cases.
-  assert.strictEqual(scored, 235151, `expected 235,151 scaled records, saw ${scored}`);
+  assert.strictEqual(scored, 252025, `expected 252,025 scaled records, saw ${scored}`);
 });
 
 test('an unavailable record scores null, never zero', { skip }, () => {
@@ -136,7 +136,8 @@ test('an unavailable record scores null, never zero', { skip }, () => {
   // and 54 air counties unavailable (49 missing, 5 without population-weighted values).
   // Plus 1,824 crime records in counties under the 80% reporting rule.
   // Plus seven food access records with missing or invalid source estimates.
-  assert.strictEqual(checked, 7195, `expected 7,195 unscored records, saw ${checked}`);
+  // The six comparison layers add 1,768 missing records in the legacy geography.
+  assert.strictEqual(checked, 8963, `expected 8,963 unscored records, saw ${checked}`);
   assert.deepStrictEqual(assumed, { 'hazards:nri-hurricane': 717, 'hazards:nri-coastal-flooding': 2639, 'hazards:nri-ice-storm': 141 },
     'only hurricane, coastal flooding and ice storm may treat not-applicable as a best case');
 });

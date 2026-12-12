@@ -62,7 +62,7 @@ test('the app renders a source note the user can actually see', () => {
   // app stops rendering a note there, the data file alone is not enough.
   const app = readText('dist/app.js');
   assert.ok(app.includes('elements.sourceStatus.textContent'), 'source line no longer rendered');
-  assert.match(app, /notes\s*=\s*\[\.\.\.new Set\(\[dataset\?\.note, (?:usesServiceableUnits\(dataset\) \? null : )?collection\?\.note\]/,
+  assert.match(app, /notes\s*=\s*\[\.\.\.new Set\(\[dataset\?\.note, (?:usesServiceableUnits\(dataset\) \|\| dataset\?\.id === "food-insecurity" \? null : )?collection\?\.note\]/,
     'source line no longer includes the dataset or collection note');
 });
 

@@ -55,7 +55,7 @@ for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'emp
                 assert math.isfinite(record['moe']) and record['moe'] >= 0
         if family in ('community','hazards','healthcare','climate','places','storms','crime','food'):
             assert dataset.get('sourceUrl','').startswith('https://')
-            assert dataset.get('direction') in ('higher-worse','higher-better')
+            assert dataset.get('scoreEligible') is False or dataset.get('direction') in ('higher-worse','higher-better')
         if family == 'employment':
             assert dataset.get('sourceUrl','').startswith('https://'), (family, dataset['id'], 'sourceUrl')
             assert dataset.get('direction') == 'higher-worse', (family, dataset['id'], 'direction')
@@ -65,8 +65,8 @@ for family in ('cancer', 'disasters', 'community', 'hazards', 'healthcare', 'emp
             assert dataset.get('direction') == 'higher-worse', (family, dataset['id'], 'direction')
         if family == 'places':
             assert dataset.get('sourceUrl','').startswith('https://'), (family, dataset['id'], 'sourceUrl')
-            assert dataset.get('direction') == 'higher-worse', (family, dataset['id'], 'direction')
-            assert set(names) == {'asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured'}, (family, 'dataset ids')
+            assert dataset.get('scoreEligible') is False or dataset.get('direction') == 'higher-worse'
+            assert set(names) == {'asthma', 'diabetes', 'mental-distress', 'obesity', 'smoking', 'physical-inactivity', 'binge-drinking', 'short-sleep', 'copd', 'heart-disease', 'stroke', 'depression', 'poor-health', 'physical-distress', 'uninsured', 'food-insecurity'}, (family, 'dataset ids')
             for fips, record in dataset['records'].items():
                 if record['status'] == 'available':
                     assert all(math.isfinite(v) for v in [record.get('crude'), record.get('crudeLow'), record.get('crudeHigh')]), (family,fips,'crude interval')

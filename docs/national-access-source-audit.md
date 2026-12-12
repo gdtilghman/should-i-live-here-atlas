@@ -44,9 +44,12 @@ on the active map have values, including 108 confirmed zero gaps.
 
 ## Rebuild
 
+See the [additional comparison inputs](food-income-source-audit.md) before rebuilding.
+
 ```sh
 python scripts/prepare-food-access.py --source work/connecticut/sram-2025.zip
 python scripts/prepare-broadband-units.py --source /path/to/official-fcc.zip
+python scripts/prepare-comparisons.py
 python scripts/build-shards.py
 python scripts/build-connecticut.py
 python scripts/build-mcp-data.py
