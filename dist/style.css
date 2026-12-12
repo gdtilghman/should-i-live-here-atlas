@@ -1011,3 +1011,6 @@ html[data-skin="weather"] .brand-panel .quiet-button[aria-pressed="true"] { bord
 @media (max-width: 760px) {
   .release-shortcut-buttons :is(button, a), .release-dismiss, .release-earlier summary { min-block-size: 2.75rem; }
 }
+
+.brand-panel .updates-link { color: inherit; text-underline-offset: .25em; margin-inline-start: .75em; white-space: nowrap; }
+.brand-panel:has(#release-shortcuts:not([hidden])) .updates-link { display: none; }

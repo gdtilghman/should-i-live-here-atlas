@@ -140,6 +140,17 @@ def main():
         records = layer["records"]
         if set(records) != active_ids:
             raise SystemExit(f"{layer_file} does not match the active geography")
+        if measure["key"] == "broadband:units-without-100-20":
+            # Same order as the packed values. This is the denominator, never a score.
+            units = [records[row["fips"]].get("serviceableUnits") for row in county_rows]
+            for row, count in zip(county_rows, units):
+                if records[row["fips"]]["status"] == "available":
+                    assert type(count) is int and count > 0
+                else:
+                    assert count is None
+            measure["serviceableUnits"] = units
+        if measure["family"] == "food":
+            measure["reasons"] = {k: v["reason"] for k, v in records.items() if v.get("reason")}
         reasons = {fips: records[fips]["reason"] for fips in connecticut["population"]
                    if records[fips]["status"] != "available" and records[fips].get("reason")}
         if reasons and not measure["connecticutGap"]:

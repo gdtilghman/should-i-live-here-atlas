@@ -77,9 +77,9 @@ test('all 78 active measures match non-Connecticut records and account for all n
     }
   }
   assert.equal(count, 78);
-  assert.equal(measuresWithRegionData, 55);
-  assert.equal(regionValues, 470);
-  assert.deepEqual(order(coveredFamilies), ['climate', 'community', 'disasters', 'employment', 'hazards', 'healthcare', 'places', 'traffic', 'wildfire']);
+  assert.equal(measuresWithRegionData, 56);
+  assert.equal(regionValues, 479);
+  assert.deepEqual(order(coveredFamilies), ['climate', 'community', 'disasters', 'employment', 'food', 'hazards', 'healthcare', 'places', 'traffic', 'wildfire']);
 });
 
 test('regional traffic rates preserve the FARS fatality totals and ACS denominators', () => {

@@ -64,10 +64,12 @@ test('get_county returns values with status, never invented', { skip }, async ()
   assert.equal(crime.status, ref.status);
   assert.equal(crime.value, ref.status === 'available' ? ref.value : null);
   for (const v of r.values) {
-    assert.deepEqual(Object.keys(v).sort(), ['key', 'label', 'percentile', 'period', 'status', 'unit', 'value'].sort());
+    const fields = ['key', 'label', 'percentile', 'period', 'status', 'unit', 'value'];
+    if (v.key === 'broadband:units-without-100-20') fields.push('serviceableUnits');
+    assert.deepEqual(Object.keys(v).sort(), fields.sort());
     if (v.status !== 'available') { assert.equal(v.value, null); assert.equal(v.percentile, null); }
   }
-  assert.deepEqual(r.cautions, [CAUTIONS.county, CAUTIONS.site]);
+  assert.deepEqual(r.cautions, [CAUTIONS.county, CAUTIONS.places, CAUTIONS.site]);
   const two = await h.get_county({ county: 'Baltimore, MD' });
   assert.match(two.error, /More than one county matches/);
   assert.equal(two.choices.length, 2);
@@ -154,4 +156,37 @@ test('Connecticut regions, retired lookups, data gaps and ranking', { skip }, as
   assert.equal(missing.total, 9);
   assert.equal(missing.leftOut.missing, 9);
   assert.match(missing.measures[0].connecticutGap, /former counties/);
+});
+
+test('lookup distinguishes access, FCC units and absent measures', { skip }, async () => {
+  const { h, logged } = handlers();
+  const food = 'food:without-vehicle-over-one-road-mile';
+  const units = 'broadband:units-without-100-20';
+  for (const [filter, key] of [
+    ['SNAP   retailer access', food], ['snap retailer access', food],
+    ['residential serviceable units', units], ['residential broadband serviceable locations', units],
+  ]) {
+    const result = await h.find_measure({ terms: [filter] });
+    assert.deepEqual(result.matches[0].keys, [key]);
+    assert.equal(result.matches[0].proxy, filter.endsWith('locations'));
+    assert.deepEqual((await h.list_measures({ filter })).measures.map(m => m.key), [key]);
+  }
+  assert.deepEqual(logged, []);
+  const missing = ['food deserts', 'food insecurity', 'grocery', 'grocery access', 'grocery stores',
+    'nearest supermarket', 'median household income', 'residential units'];
+  assert.deepEqual((await h.find_measure({ terms: missing })).not_available, missing);
+  assert.deepEqual(logged, missing);
+  const comparison = await h.compare_counties({ counties: ['09110', '06037', '36103'], measures: [food, units] });
+  assert.equal(comparison.rows[0].values[0].value, 1.519288);
+  assert.match(comparison.rows[0].values[2].reason, /missing for at least one occupied tract/);
+  assert.equal(comparison.rows[1].values[0].value, null);
+  assert.equal(comparison.rows[1].values[0].serviceableUnits, undefined);
+  assert.equal(comparison.rows[1].values[1].serviceableUnits, 4061791);
+  assert.ok(comparison.cautions.some(c => c.includes('serviceableUnits')));
+  const county = await h.get_county({ county: '01001' });
+  assert.equal(county.values.find(m => m.key === units).serviceableUnits, 27939);
+  const rank = await h.rank_counties({ state: 'CT', measures: [{ key: food }] });
+  assert.equal(rank.compared, 9);
+  const places = await h.find_measure({ terms: ['asthma'] });
+  assert.ok(places.cautions.some(c => c.includes('CDC PLACES')));
 });

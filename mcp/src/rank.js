@@ -6,6 +6,7 @@ export const CAUTIONS = Object.freeze({
   proxy: 'Median rent and median home value are proxies. They are not a full cost-of-living index.',
   site: 'Check the values at https://shouldilivehere.org/',
   small: 'Some of these counties have fewer than 10,000 residents. Rates in small counties can change a lot from year to year.',
+  places: 'CDC PLACES uses modeled estimates. CDC advises against ranking overall county health with these measures.',
   population: 'Population: US Census Bureau American Community Survey, 2019-2023 5-year estimates, table B01003.',
 });
 const SMALL_COUNTY = 10000;
@@ -37,6 +38,15 @@ export function cautionsFor(db, keys, { small = false, population = false, topTi
   if (keys.some(k => k.startsWith('crime:'))) cautions.push(crimeCaution(db));
   if (keys.includes('community:median-rent') || keys.includes('community:median-home-value')) {
     cautions.push(CAUTIONS.proxy);
+  }
+  if (keys.includes('broadband:units-without-100-20')) {
+    cautions.push('The value is the percentage without reported 100/20 Mbps service. For the FCC unit count, read serviceableUnits in get_county or compare_counties. Units can differ from locations and Census housing units.');
+  }
+  if (keys.includes('food:without-vehicle-over-one-road-mile')) {
+    cautions.push('This estimate counts occupied homes without a vehicle more than one road mile from a SNAP retailer. It does not measure food insecurity or distance from a particular address.');
+  }
+  if (keys.some(k => k.startsWith('places:'))) {
+    cautions.push(CAUTIONS.places);
   }
   if (small) cautions.push(CAUTIONS.small);
   if (population) cautions.push(CAUTIONS.population);

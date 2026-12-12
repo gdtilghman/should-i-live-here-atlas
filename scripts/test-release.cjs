@@ -43,3 +43,16 @@ test('every file is under 20 MB', () => {
     assert.ok(fs.statSync(file).size < 20 * 1024 * 1024, `${path.relative(dist, file)} is 20 MB or larger`);
   }
 });
+
+test('the announcement and permanent updates link lead to a dated page with a return path', () => {
+  const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const updates = fs.readFileSync(path.join(dist, 'whats-new.html'), 'utf8');
+  assert.equal(home.match(/href="\.\/whats-new\.html"/g).length, 2);
+  assert.match(updates, /href="\.\/">← Back to map/);
+  const dates = [...updates.matchAll(/<time datetime="([\d-]+)"/g)].map(m => m[1]);
+  assert.ok(dates.length >= 5);
+  assert.deepEqual(dates, [...new Set(dates)].sort().reverse());
+  for (const link of updates.matchAll(/href="\.\/([^"]+)"/g)) {
+    assert.ok(fs.existsSync(path.join(dist, link[1])), link[1]);
+  }
+});

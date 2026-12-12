@@ -7,7 +7,7 @@
     <title>Should I Live Here: county data atlas</title>
     <link rel="icon" href="data:,">
     <link rel="preload" href="./vendor/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./style.css?v=release-announcement">
+    <link rel="stylesheet" href="./style.css?v=whats-new">
     <script>
       // Weather Desk is the default look. The Night view button switches to the
       // dark Night Observatory. Read the saved choice before first paint.
@@ -51,25 +51,26 @@
     <main class="atlas-shell">
       <header class="brand-panel">
         <div class="brand-copy">
-          <p class="eyebrow">County data atlas · Lower 48</p>
+          <p class="eyebrow">County data atlas · Lower 48 <a class="updates-link" href="./whats-new.html">What’s new</a></p>
           <h1>Should I Live Here?</h1>
           <p class="lede">Compare counties side by side. The values do not tell you where to live.</p>
         </div>
-        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-announcement="toxic-releases-timeline" hidden>
+        <section id="release-shortcuts" aria-labelledby="release-shortcuts-title" data-announcement="food-access-ct-20261211" hidden>
           <div class="release-heading">
-            <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> New on the map</h2>
-            <button class="release-dismiss" type="button" id="dismiss-release-shortcuts" aria-label="Dismiss new on the map announcement">Dismiss</button>
+            <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> What’s new</h2>
+            <button class="release-dismiss" type="button" id="dismiss-release-shortcuts" aria-label="Dismiss what’s new">Dismiss</button>
           </div>
-          <p class="release-summary">Explore EPA toxic releases and later county cancer rates. Food access and broadband by serviceable unit are also new.</p>
+          <p class="release-summary">Food access now covers all nine Connecticut regions. Ask the Atlas MCP for FCC broadband unit counts, too.</p>
           <div class="release-shortcut-buttons">
-            <button type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
-            <a href="./release-timeline.html">Cancer timeline <span aria-hidden="true">→</span></a>
             <button type="button" data-family="food" data-measure="without-vehicle-over-one-road-mile" disabled>Food access <span aria-hidden="true">→</span></button>
             <button type="button" data-family="broadband" data-measure="units-without-100-20" disabled>Broadband by unit <span aria-hidden="true">→</span></button>
+            <a href="./whats-new.html">All updates <span aria-hidden="true">→</span></a>
           </div>
           <details class="release-earlier">
             <summary>Earlier map additions</summary>
             <div class="release-shortcut-buttons">
+              <button type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
+              <a href="./release-timeline.html">Cancer timeline <span aria-hidden="true">→</span></a>
               <button type="button" data-place="schools" disabled>Schools <span aria-hidden="true">→</span></button>
               <button type="button" data-place="libraries" disabled>Libraries <span aria-hidden="true">→</span></button>
               <button type="button" data-family="community" data-measure="owner-cost-burden" disabled>Housing costs <span aria-hidden="true">→</span></button>

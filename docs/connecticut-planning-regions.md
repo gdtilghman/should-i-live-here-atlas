@@ -33,7 +33,12 @@ and 470 available region values. Five FEMA measures have partial coverage.
 The 21 measures with no regional values include the default cancer
 incidence map. [Source audit](connecticut-gap-audit.md)
 
-All 76 active shards have an explicit record for each of the nine regions.
+The two newer measures bring the total to 78. The USDA food measure adds
+nine values from the source’s current region names. FCC unit coverage still
+uses former counties. The result is 56 measures with 479 numeric region values
+and 22 measures without any. [Food and broadband sources](national-access-source-audit.md)
+
+All 78 active shards have an explicit record for each of the nine regions.
 Tests compare the other 3,099 records in every shard with the previous release.
 National color scales and rankings use the new coverage.
 
@@ -54,6 +59,7 @@ town-based former-county lookup, and the point-join totals.
   Rent burden uses B25070, owner burden B25091, rent B25064, home value B25077,
   and commute B08013 and B08303. The build uses summary level 050 and the same
   existing derivations. [December data audit](december-2026-source-audit.md)
+- `sram-2025.zip`, the July 2026 USDA SNAP retailer access archive used for the national build.
 - `places-ct.csv`, CDC PLACES 2024 release restricted to Connecticut.
   Age-adjusted and crude estimates keep their published confidence intervals.
   [CDC dataset](https://data.cdc.gov/d/fu4u-a9bh)

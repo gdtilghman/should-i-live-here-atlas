@@ -41,13 +41,12 @@ SOURCES = {
 GAPS = {
     "cancer": "The pinned NCI/CDC cancer release uses Connecticut’s former counties. Rates and trends need published planning-region data or age-specific counts that support the same calculations.",
     "broadband": "The pinned FCC source reports Connecticut’s former counties. A planning-region estimate needs the same service definition and resident counts.",
-    "food": "The USDA estimates have no direct planning-region match in this release.",
     "air": "The pinned CDC source reports population-weighted values for Connecticut’s former counties. Planning-region values need equivalent tract or grid estimates and population weights.",
     "water": "The pinned water data cannot assign each public water system’s served population to the planning regions.",
     "storms": "The historical storm series counts county reports. Connecticut planning-region counts need an audited rule for reports that cross the new boundaries.",
     "crime": "The pinned FBI agency reports need a verified town-to-region assignment and coverage check under the same rules used for other areas.",
 }
-READY = {"disasters", "community", "places", "employment", "healthcare", "hazards", "wildfire", "traffic", "climate"}
+READY = {"food", "disasters", "community", "places", "employment", "healthcare", "hazards", "wildfire", "traffic", "climate"}
 GEO_NOTE = "2021 Census counties and county equivalents, with 2023 Census planning regions in Connecticut."
 
 
@@ -353,7 +352,7 @@ def migrate_families(regional, baseline, scratch, notes):
             audit[family][identifier] = dict(sorted(Counter(r["status"] for r in incoming.values()).items()))
         write(scratch / f"{family}.json", payload)
     assert sum(map(len, audit.values())) == 78
-    assert sum(len(audit[key]) for key in READY) == 55
+    assert sum(len(audit[key]) for key in READY) == 56
     return shards, audit
 
 
@@ -374,7 +373,10 @@ def main():
     disasters = load_script("prepare-connecticut-disasters.py")
     disaster_records, disaster_audit = disasters["rebuild_disasters"](
         source / "fema-all.csv", read(DATA / "disasters.json"), retired)
-    regional = {"community": housing(source), "places": adult_health(source),
+    food = load_script("prepare-food-access.py")
+    region_codes = {name: code for code, (name, _) in regions.items()}
+    food_records = food["build"](source / "sram-2025.zip", REGIONS, ct_regions=region_codes)
+    regional = {"food": food_records, "community": housing(source), "places": adult_health(source),
                 "employment": labor_force(source, regions), "healthcare": healthcare(source),
                 "hazards": hazards(source), "wildfire": wildfire(source), "traffic": traffic_records,
                 "climate": climate_records, "disasters": disaster_records}

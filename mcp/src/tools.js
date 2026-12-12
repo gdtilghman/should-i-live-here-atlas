@@ -92,11 +92,9 @@ async function getCounty(db, args) {
     return {
       key,
       label: labelFor(measure),
-      value: v.value,
+      ...v,
       unit: measure.unit,
       period: measure.period,
-      status: v.status,
-      ...(v.reason ? { reason: v.reason } : {}),
       percentile: db.percentile(key, county.fips),
     };
   });
@@ -104,7 +102,7 @@ async function getCounty(db, args) {
   return {
     county: { fips: county.fips, name: county.name, state: county.stateName, population: county.population },
     values,
-    cautions: [CAUTIONS.county, CAUTIONS.site],
+    cautions: [CAUTIONS.county, CAUTIONS.places, CAUTIONS.site],
   };
 }
 
