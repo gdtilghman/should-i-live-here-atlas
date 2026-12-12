@@ -7,7 +7,7 @@
     <title>Should I Live Here: county data atlas</title>
     <link rel="icon" href="data:,">
     <link rel="preload" href="./vendor/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="./style.css?v=food-income">
+    <link rel="stylesheet" href="./style.css?v=finder-1">
     <script>
       // Weather Desk is the default look. The Night view button switches to the
       // dark Night Observatory. Read the saved choice before first paint.
@@ -41,13 +41,28 @@
     <script src="./geometry-decode.js?v=ct-2023" defer></script>
     <script src="./overlay-spatial.js" defer></script>
     <script src="./overlays.js?v=release-timeline" defer></script>
-    <script src="./app.js?v=household-comparisons" defer></script>
+    <script src="./measure-search.js?v=1" defer></script>
+    <script src="./finder.js?v=1" defer></script>
+    <script src="./app.js?v=finder-1" defer></script>
     <script src="./terms.js" defer></script>
     <script src="./sources.js" defer></script>
   </head>
   <body data-theme="night">
     <a class="skip-link" href="#map-heading">Skip to the map</a>
 
+    <dialog id="finder" aria-labelledby="finder-heading">
+      <section>
+        <div class="finder-head">
+          <h2 id="finder-heading">Find a measure</h2>
+          <button type="button" class="icon-button" aria-label="Close search">×</button>
+        </div>
+        <input id="finder-query" type="search" role="combobox" aria-label="Search measures"
+          aria-expanded="true" aria-controls="finder-options" aria-autocomplete="list"
+          placeholder="Try property tax, rent or SNAP" autocomplete="off" autofocus>
+        <p role="status" aria-live="polite"></p>
+        <ul id="finder-options" role="listbox" aria-label="Measures"></ul>
+      </section>
+    </dialog>
     <main class="atlas-shell">
       <header class="brand-panel">
         <div class="brand-copy">
@@ -60,7 +75,7 @@
             <h2 id="release-shortcuts-title"><span aria-hidden="true">✦</span> What’s new</h2>
             <button class="release-dismiss" type="button" id="dismiss-release-shortcuts" aria-label="Dismiss what’s new">Dismiss</button>
           </div>
-          <p class="release-summary">Compare property taxes, vacancy, poverty and SNAP stores. Explore housing, transportation and utility challenges in 37 states.</p>
+          <p class="release-summary">Search 92 measures, including property taxes, vacancy, poverty and SNAP stores. Explore housing, transportation and utility challenges in 37 states.</p>
           <div class="release-shortcut-buttons">
             <button type="button" data-family="community" data-measure="median-property-tax" disabled>Property taxes <span aria-hidden="true">→</span></button>
             <button type="button" data-family="places" data-measure="housing-insecurity" disabled>Housing insecurity <span aria-hidden="true">→</span></button>
@@ -86,17 +101,23 @@
             </div>
           </details>
         </section>
-        <div class="view-actions">
+        <button id="view-menu" class="quiet-button" type="button" aria-label="Map actions"
+          aria-controls="view-actions" aria-expanded="false"><span aria-hidden="true">•••</span></button>
+        <div class="view-actions" id="view-actions">
           <button class="quiet-button" id="back-button" type="button" disabled aria-label="Go back one geographic level">
             <span aria-hidden="true">←</span> Back
           </button>
-          <button class="quiet-button" id="reset-button" type="button">Reset view</button>
+          <button class="quiet-button" id="reset-button" disabled type="button">Reset view</button>
           <button class="quiet-button" id="view-toggle" type="button" aria-pressed="false">Night view</button>
           <a class="quiet-button support-link" id="support-link" href="https://ko-fi.com/gdtilghman" target="_blank" rel="noopener">Support this site</a>
         </div>
       </header>
 
       <aside class="controls-panel" aria-label="Map controls">
+        <button type="button" class="find-measure" aria-haspopup="dialog" aria-controls="finder" disabled>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>
+          Find a measure <b></b>
+        </button>
         <button class="quiet-button pinned-place" id="pinned-tri" type="button" data-place="tri" data-reported-releases disabled>Toxic chemical releases <span aria-hidden="true">→</span></button>
         <div class="control-cluster control-cluster--primary">
           <label for="data-family">Dataset</label>
@@ -206,13 +227,18 @@
       </aside>
 
       <section class="map-stage" aria-labelledby="map-heading">
+        <button type="button" class="find-measure" aria-haspopup="dialog" aria-controls="finder" disabled>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>
+          Find a measure <b></b>
+        </button>
         <div class="map-heading-row">
           <div>
             <p class="map-kicker" id="location-kicker">National comparison</p>
-            <h2 id="map-heading">Counties across the lower 48</h2>
+            <h2 id="map-heading" tabindex="-1">Counties across the lower 48</h2>
           </div>
           <div class="coverage-pill" id="coverage-pill" aria-live="polite">Loading map…</div>
         </div>
+        <button type="button" id="retry-layer" hidden>Retry</button>
         <p id="geography-note" class="geography-note" hidden></p>
 
           <div class="map-zoom-controls" id="map-zoom-controls" role="group" aria-label="Map view controls">
@@ -289,10 +315,14 @@
         <div id="fact-body" class="fact-body">
           <p class="empty-state">Choose a county on the map or from the county list. The map stays at the state level.</p>
         </div>
-        <div class="source-line">
+        <p id="fact-provenance"></p>
+        <details class="source-line">
+          <summary>Method and sources</summary>
+          <p id="fact-exact" hidden></p>
           <span id="source-status">Source details load with the map.</span>
+          <a id="home-value-source" href="https://api.census.gov/data/2024/acs/acs5/groups/B25077.html" target="_blank" rel="noreferrer" hidden>Median home value ↗</a>
           <a id="source-link" href="#" target="_blank" rel="noreferrer" hidden>View source <span aria-hidden="true">↗</span></a>
-        </div>
+        </details>
       </aside>
 
       <section class="data-dock" aria-labelledby="data-dock-title">

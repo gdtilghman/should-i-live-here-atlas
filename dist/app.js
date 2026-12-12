@@ -200,15 +200,13 @@
     return dataset ? [family, dataset] : null;
   }
 
-  // Every input of My priorities stays loaded, whichever family is shown,
-  // because the composite is recomputed on reset, on save and on load.
   function pendingDatasetRefs() {
-    const refs = app.recipe.map(item => datasetForKey(item.key)).filter(Boolean);
-    if (!isCompositeView()) {
-      const dataset = activeDataset();
-      if (dataset) refs.push([app.family, dataset]);
+    if (isCompositeView()) {
+      return app.recipe.map(item => datasetForKey(item.key))
+        .filter(entry => entry && !hasRecords(entry[1]));
     }
-    return refs.filter(entry => !hasRecords(entry[1]));
+    const dataset = activeDataset();
+    return dataset && !hasRecords(dataset) ? [[app.family, dataset]] : [];
   }
 
   // While records load, the map, legend and source note still describe the
@@ -225,7 +223,13 @@
     return app.family === "cancer" ? cancerTypeLabel(dataset) : (dataset.hazardType || dataset.title);
   }
 
+  const retryLayer = document.querySelector("#retry-layer");
+  const dependentControls = document.querySelectorAll(
+    "#county-map, .map-zoom-controls, #state-select, #county-select, #back-button, #fact-panel, #ranking-report, .evidence-section, #recipe-builder"
+  );
   function setLayerLoading(active) {
+    for (const control of dependentControls) control.toggleAttribute("inert", active);
+    if (active) cancelMapGesture();
     elements.coverage.setAttribute("aria-busy", active ? "true" : "false");
     clearTimeout(loadingTimer);
     if (!active) {
@@ -249,49 +253,50 @@
 
   function showLayerError(error) {
     console.error(error);
-    setLayerLoading(false);
+    clearTimeout(loadingTimer);
+    elements.coverage.setAttribute("aria-busy", "false");
+    elements.layerLoading.hidden = true;
+    document.body.classList.add("is-layer-loading");
+    retryLayer.hidden = false;
     layerErrorShown = true;
     elements.sourceLoadStatus.hidden = false;
-    elements.sourceLoadStatus.textContent = "That measure did not load. Check your connection. Then choose that measure again.";
+    elements.sourceLoadStatus.textContent = "Check your connection, then retry or choose another measure.";
+    retryLayer.textContent = "Could not load " + loadingLabel() + ". Retry";
     announce("The site did not load that measure.");
   }
 
   function clearLayerError() {
     if (!layerErrorShown) return;
     layerErrorShown = false;
+    retryLayer.hidden = true;
+    retryLayer.onclick = null;
     // Hand the line back to its owner rather than blanking it, so a genuine
     // family failure is restored instead of erased.
     updateFamilyOptions();
   }
 
-  // Each control that changes what is on screen goes through here. It loads the
-  // records the new view needs, then runs the original render unchanged.
-  //
-  // The selection can change again while a load is in flight. When it does, the
-  // earlier load finishes first and its render reads the CURRENT selection,
-  // whose records have not arrived. Measured: the map painted all 3,107
-  // counties as missing and the coverage read "0 of 3,107 available" under the
-  // new layer's name, for as long as the second fetch took. So on arrival this
-  // asks again what the selection now needs, and waits for that too. Each pass
-  // loads at least one more dataset and the set is finite, so it terminates.
+  // A newer choice, even a cached selection or reset, supersedes both the
+  // success and the failure callbacks of every earlier request.
+  let selectionVersion = 0;
   function withPendingData(render) {
+    const version = ++selectionVersion;
     const refs = pendingDatasetRefs();
+    clearLayerError();
+    setLayerLoading(Boolean(refs.length));
     if (!refs.length) {
       render();
       return;
     }
-    setLayerLoading(true);
-    Promise.all(refs.map(entry => ensureDataset(entry[0], entry[1])))
+    Promise.all(refs.map(([family, dataset]) => ensureDataset(family, dataset)))
       .then(() => {
-        if (pendingDatasetRefs().length) {
-          withPendingData(render);
-          return;
-        }
+        if (version !== selectionVersion) return;
         setLayerLoading(false);
-        clearLayerError();
         render();
-      })
-      .catch(showLayerError);
+      }, error => {
+        if (version !== selectionVersion) return;
+        showLayerError(error);
+        retryLayer.onclick = () => withPendingData(render);
+      });
   }
   const OUTLIER_COLOR = "#7c3aed";
   // Families whose values are plain numbers rather than cancer rates.
@@ -495,6 +500,18 @@
     return isAvailable(record) && stats?.outlierCount > 0 && record.value > stats.fence;
   }
 
+  // Statistics change with the records. Keep theme colors out of this cache.
+  const colorDomains = new WeakMap();
+  function scaledColor(stats, min, max, value) {
+    if (min === max) return colorInterpolator(.5);
+    let domain = colorDomains.get(stats);
+    if (!domain) {
+      domain = d3.scaleLinear().domain([min, max]).range([0, 1]).clamp(true);
+      colorDomains.set(stats, domain);
+    }
+    return colorInterpolator(domain(value));
+  }
+
   function colorForRecord(record) {
     const dataset = activeDataset();
     if (isCompositeView() && record?.status === "excluded") return "url(#excluded-pattern)";
@@ -505,8 +522,7 @@
     if (isCompositeView()) {
       const stats = app.compositeResult?.stats;
       if (!Number.isFinite(stats?.min) || !Number.isFinite(stats?.max)) return "url(#missing-pattern)";
-      if (stats.min === stats.max) return colorInterpolator(.5);
-      return colorInterpolator(d3.scaleLinear().domain([stats.min, stats.max]).range([0, 1]).clamp(true)(record.value));
+      return scaledColor(stats, stats.min, stats.max, record.value);
     }
     if (isTrendView()) {
       return {
@@ -518,9 +534,7 @@
     const stats = scaleStats(dataset);
     if (isExtremeHigh(record, dataset)) return OUTLIER_COLOR;
     if (!Number.isFinite(stats?.regularMin) || !Number.isFinite(stats?.regularMax)) return "url(#missing-pattern)";
-    if (stats.regularMin === stats.regularMax) return colorInterpolator(.5);
-    const domain = d3.scaleLinear().domain([stats.regularMin, stats.regularMax]).range([0, 1]).clamp(true);
-    return colorInterpolator(domain(record.value));
+    return scaledColor(stats, stats.regularMin, stats.regularMax, record.value);
   }
 
   function statusLabel(record) {
@@ -601,6 +615,8 @@
   }
 
   function initializeDefaultRecipe() {
+    app.compositeResult = null;
+    app.compositeDataset = null;
     const defaults = [
       ["disasters:hazard-fire", 40],
       ["cancer:066", 30],
@@ -622,11 +638,8 @@
     elements.sexControl.hidden = !cancerMode;
     elements.cancerViewControl.hidden = !cancerMode;
     elements.measureControl.hidden = compositeMode;
-    elements.recipeBuilder.hidden = !compositeMode;
-    if (compositeMode) {
-      renderRecipeBuilder();
-      return;
-    }
+    elements.recipeBuilder.hidden = true;
+    if (compositeMode) return;
     elements.measureLabel.textContent = cancerMode
       ? "Cancer type"
       : app.family === "disasters"
@@ -2315,7 +2328,28 @@
     }
   }
 
+  function exactValue(value) {
+    return value.toLocaleString("en-US", { maximumFractionDigits: 20 });
+  }
+
+  function summaryValue(dataset, value) {
+    const unit = unitLabel(dataset);
+    if (isTrendView() || /^(%|percent) /.test(unit)) {
+      const rounded = Number(value.toFixed(2));
+      const keepPrecision = (rounded === 0 || rounded === 100) && rounded !== value;
+      return [exactValue(keepPrecision ? value : rounded) + "%",
+        isTrendView() ? "average change per year" : unit.replace(/^(%|percent) /, "")];
+    }
+    if (/^(2024 )?dollars/.test(unit)) {
+      return ["$" + exactValue(value), unit === "dollars" ? "" : unit.replace(/^dollars /, "")];
+    }
+    return [metricValueFormat(value), unit];
+  }
+
   function renderFact() {
+    const exact = document.querySelector("#fact-exact");
+    exact.hidden = true;
+    exact.textContent = "";
     const dataset = activeDataset();
     const feature = app.featureByFips.get(app.countyFips);
     elements.factBody.replaceChildren();
@@ -2345,14 +2379,23 @@
       renderCompositeFact(record);
       return;
     }
+    const title = document.createElement("p");
+    title.className = "fact-measure";
+    title.textContent = metricTitle(dataset);
+    elements.factBody.append(title);
     if (isAvailable(record)) {
+      const [summary, description] = summaryValue(dataset, record.value);
       const value = document.createElement("p");
       value.className = "fact-value";
-      value.textContent = metricValueFormat(record.value);
+      value.textContent = summary;
+      exact.hidden = false;
+      exact.textContent = exactValue(record.value) + " " + unitLabel(dataset);
+      value.setAttribute("aria-describedby", "fact-exact");
       if (value.textContent.length >= 7) value.classList.add("fact-value--long");
       const unit = document.createElement("p");
       unit.className = "fact-unit";
-      unit.textContent = unitLabel(dataset);
+      unit.textContent = description;
+      unit.hidden = !description;
       elements.factBody.append(value, unit, factGrid(dataset, record, baseRecord));
     } else {
       const value = document.createElement("p");
@@ -2563,34 +2606,28 @@
         ]
       : app.family === "cancer"
       ? [
-          ["Status", statusLabel(record)],
-          ["Period", displayPeriod(dataset)],
           ["Population", dataset.sex || "All residents"],
           ["Likely range (95%)", Number.isFinite(record?.low) && Number.isFinite(record?.high) ? `${valueFormat(record.low)}–${valueFormat(record.high)}` : "Unavailable"],
           ["Average annual count", Number.isFinite(record?.count) ? valueFormat(record.count) : "Unavailable"]
         ]
       : app.family === "community" && dataset.id === "property-tax-share"
         ? [
-            ["Status", statusLabel(record)], ["Period", displayPeriod(dataset)],
             ["Median annual tax", Number.isFinite(record?.medianTax) ? "$" + valueFormat(record.medianTax) : "Unavailable"],
-            ["Median home value", Number.isFinite(record?.medianHomeValue) ? "$" + valueFormat(record.medianHomeValue) : "Unavailable"],
-            ["Use", "Map and comparison only"]
+            ["Median home value", Number.isFinite(record?.medianHomeValue) ? "$" + valueFormat(record.medianHomeValue) : "Unavailable"]
           ]
       : app.family === "community"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", dataset.period || "Unavailable"],
             ["Margin of error (90%)", Number.isFinite(record?.moe) ? `±${familyValueFormat(record.moe, "community")}` : "Unavailable"],
             ...(Number.isFinite(record?.numerator) ? [
               [dataset.id === "housing-vacancy" ? "Vacant units" : "People below the poverty line", valueFormat(record.numerator)],
               [dataset.id === "housing-vacancy" ? "All housing units" : "People with poverty status determined", valueFormat(record.denominator)]
             ] : []),
-            dataset.scoreEligible === false ? ["Use", "Map and comparison only"] :
-            ["Comparison direction", dataset.direction === "higher-better" ? "Lower values raise the concern score" : "Higher values raise the concern score"]
+            ...(dataset.scoreEligible === false ? [] : [
+              ["Comparison direction", dataset.direction === "higher-better" ? "Lower values raise the concern score" : "Higher values raise the concern score"]
+            ])
           ]
       : app.family === "healthcare"
         ? [
-            ["Status", statusLabel(record)],
             ["Designations as of", dataset.period || "Unavailable"],
             ["Score covers", record?.componentBasis === "whole-county" ? "The whole county"
               : record?.componentBasis === "sub-county" ? "Part of the county only" : "Not applicable"],
@@ -2600,47 +2637,38 @@
           ]
       : app.family === "employment"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", displayPeriod(dataset)],
             ["Civilian labor force", employmentPeople(record?.laborForce)],
             ["Employed", employmentPeople(record?.employed)],
             ["Unemployed", employmentPeople(record?.unemployed)]
           ]
       : app.family === "broadband"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", displayPeriod(dataset)],
             ["Reported access at 100/20 Mbps", Number.isFinite(record?.sourceAccessPercent) ? `${metricValueFormat(record.sourceAccessPercent)}% of ${usesServiceableUnits(dataset) ? "serviceable units" : "population"}` : "Unavailable"],
             ["Without reported access, calculated", isAvailable(record) ? `${metricValueFormat(record.value)}% of ${usesServiceableUnits(dataset) ? "serviceable units" : "population"}` : "Unavailable"],
             ...(usesServiceableUnits(dataset) ? [["FCC serviceable units", Number.isFinite(record?.serviceableUnits) ? record.serviceableUnits.toLocaleString() : "Unavailable"]] : []),
             ["Calculation", "100% − reported access"]
           ]
       : app.family === "food" && ["grocery-stores-per-1000", "snap-stores-per-1000"].includes(dataset.id)
-        ? [["Status", statusLabel(record)], ["Period", displayPeriod(dataset)],
+        ? [
            [dataset.id === "snap-stores-per-1000" ? "SNAP-authorized stores" : "Grocery stores", record?.storeCount?.toLocaleString("en-US") ?? "Unavailable"]]
       : app.family === "food" && dataset.id === "low-income-low-access"
-        ? [["Status", statusLabel(record)], ["Period", displayPeriod(dataset)],
+        ? [
            ["Residents in qualifying tracts", record?.tractResidents?.toLocaleString("en-US") ?? "Unavailable"],
            ["Total residents (2020)", record?.population2020?.toLocaleString("en-US") ?? "Unavailable"]]
       : app.family === "food" && dataset.id === "without-vehicle-over-one-road-mile"
         ? [
-            ["Status", statusLabel(record)],
             ["Retailer locations", displayPeriod(dataset)],
             ["Estimated occupied homes meeting both conditions", Number.isFinite(record?.estimatedLowAccessHousingUnits) ? record.estimatedLowAccessHousingUnits.toLocaleString() : "Unavailable"],
             ["Occupied homes (2020 Census)", Number.isFinite(record?.occupiedHousingUnits) ? record.occupiedHousingUnits.toLocaleString() : "Unavailable"]
           ]
       : app.family === "places"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", displayPeriod(dataset)],
             ["Map value, adjusted for age", isAvailable(record) && Number.isFinite(record?.value) && Number.isFinite(record?.low) && Number.isFinite(record?.high) ? `${metricValueFormat(record.value)}% (95% likely range ${valueFormat(record.low)}–${valueFormat(record.high)}%)` : statusLabel(record)],
             ["Share before age adjustment", isAvailable(record) && Number.isFinite(record?.crude) && Number.isFinite(record?.crudeLow) && Number.isFinite(record?.crudeHigh) ? `${metricValueFormat(record.crude)}% (95% likely range ${valueFormat(record.crudeLow)}–${valueFormat(record.crudeHigh)}%)` : "Unavailable"],
             ["Source", dataset.source]
           ]
       : app.family === "air"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", dataset.period],
             ["Three-year average", isAvailable(record) && Number.isFinite(record?.value) ? `${genericValueFormat(record.value)} µg/m³` : statusLabel(record)],
             ["2020", Number.isFinite(record?.annual?.["2020"]) ? `${genericValueFormat(record.annual["2020"])} µg/m³` : "Unavailable"],
             ["2021", Number.isFinite(record?.annual?.["2021"]) ? `${genericValueFormat(record.annual["2021"])} µg/m³` : "Unavailable"],
@@ -2649,15 +2677,11 @@
           ]
       : app.family === "wildfire"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", dataset.period],
             ["National percentile", isAvailable(record) && Number.isFinite(record?.value) ? genericValueFormat(record.value) : statusLabel(record)],
             ["Source", "USDA Forest Service, Wildfire Risk to Communities"]
           ]
       : app.family === "water"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", dataset.period],
             ["People on a water system with a violation", isAvailable(record) && Number.isFinite(record?.value) ? `${genericValueFormat(record.value)}%` : statusLabel(record)],
             ["People served by community water systems", Number.isFinite(record?.populationServed) ? record.populationServed.toLocaleString() : "Unavailable"],
             ["People on water systems with a violation", Number.isFinite(record?.populationWithViolation) ? record.populationWithViolation.toLocaleString() : "Unavailable"],
@@ -2667,18 +2691,14 @@
           ]
       : app.family === "traffic"
         ? [
-            ["Status", statusLabel(record)],
-            ["Period", dataset.period],
             ["Deaths per 100,000 residents", isAvailable(record) && Number.isFinite(record?.value) ? genericValueFormat(record.value) : statusLabel(record)],
             ["Deaths, 2019–2023", Number.isFinite(record?.deaths) ? record.deaths.toLocaleString() : "Unavailable"],
             ["Residents (ACS 2019–2023)", Number.isFinite(record?.population) ? record.population.toLocaleString() : "Unavailable"],
             ["Source", "NHTSA FARS; Census ACS"]
           ]
-      : [
-          ["Status", statusLabel(record)],
-          ["Period", dataset.period || "Unavailable"]
-        ];
+      : [];
     items.forEach(([label, value]) => {
+      if (!isAvailable(record) && (value === "Unavailable" || value === statusLabel(record))) return;
       const item = document.createElement("div");
       const span = document.createElement("span");
       const strong = document.createElement("strong");
@@ -2696,7 +2716,6 @@
     elements.legendExcluded.hidden = true;
     elements.legendNotDesignated.hidden = isCompositeView()
       || !Object.values(dataset.records || {}).some(record => record?.status === "not_designated");
-    elements.legendMissingLabel.textContent = "Unavailable or suppressed";
     elements.legendOutlier.classList.remove("is-outline-key");
     elements.legendTitle.textContent = isTrendView() ? cancerTypeLabel(dataset) : metricTitle(dataset);
     elements.legendMeta.textContent = app.family === "cancer"
@@ -2713,7 +2732,6 @@
       elements.legendMeta.textContent = `Concern score · lower is better · ${app.recipe.length} selected inputs`;
       elements.legendPeriod.textContent = "Source periods vary";
       elements.legendRamp.hidden = !stats?.available;
-      elements.legendMissingLabel.textContent = "Selected inputs unavailable";
       elements.legendExcluded.hidden = !(stats?.excluded > 0);
       if (!stats?.available || !Number.isFinite(stats.min) || !Number.isFinite(stats.max)) {
         const emptyTick = document.createElement("span");
@@ -2872,7 +2890,7 @@
       county.scope = "row";
       county.textContent = countyLabel(feature).replace(`, ${feature.properties.stateName}`, "");
       const value = document.createElement("td");
-      value.textContent = isAvailable(record) ? metricValueFormat(record.value) : "—";
+      value.textContent = isAvailable(record) ? (isCompositeView() ? metricValueFormat(record.value) : exactValue(record.value)) : "—";
       const ci = document.createElement("td");
       ci.textContent = app.family === "community"
         ? Number.isFinite(record?.moe) ? `±${familyValueFormat(record.moe, "community")}` : "Unavailable"
@@ -2921,6 +2939,7 @@
     if (isTrendView()) return "Recent trends in county cancer rates. They are not your personal cancer risk. They are not a forecast.";
     if (app.family === "cancer") return "Values for all residents of the county. They are not your personal cancer risk.";
     if (app.family === "disasters") return "Historical federal declarations. They are not a complete event history. They are not a forecast of future risk.";
+    if (app.family === "community" && activeDataset()?.id === "property-tax-share") return activeDataset().note;
     if (app.family === "community") return "County estimates describe local conditions. They do not determine one household's experience.";
     if (app.family === "healthcare") return "An administrative priority score for placing clinicians. It is not a measured count of doctors. It is not anyone's personal access to care.";
     if (app.family === "employment") return "The share of county residents who are unemployed and available for work. The value uses where people live. It is not job openings. It is not one person's chance of employment.";
@@ -2957,9 +2976,22 @@
     return sourceUrlForFamilyDataset(app.family, collection, dataset);
   }
 
+  const agencies = {
+    cancer: "NCI / CDC", disasters: "FEMA", community: "U.S. Census Bureau", hazards: "FEMA",
+    healthcare: "HRSA", employment: "BLS", broadband: "FCC", places: "CDC PLACES",
+    air: "CDC", wildfire: "USDA Forest Service", water: "EPA", traffic: "NHTSA",
+    climate: "NOAA", storms: "NOAA", crime: "FBI", food: "USDA ERS"
+  };
+
   function updateMethod() {
     const collection = activeCollection();
     const dataset = activeDataset();
+    document.querySelector("#fact-provenance").textContent = [
+      agencies[app.family], displayPeriod(dataset), dataset?.scoreEligible === false ? "Comparison only" : ""
+    ].filter(Boolean).join(" · ");
+    const taxShare = dataset?.id === "property-tax-share";
+    document.querySelector("#home-value-source").hidden = !taxShare;
+    elements.sourceLink.firstChild.textContent = taxShare ? "Median annual tax " : "View source ";
     const scaleMethod = "For each measure, a value is extreme when it is far above most counties. The rule is a value more than 3 times the middle spread above the upper quarter of counties. Extreme values show in purple. The blue-to-red scale ignores them, so the other colors stay useful. County details and the table still show the exact values. If most counties have the same value, the site marks no extreme values. Purple does not mean an error.";
     elements.interpretation.textContent = interpretationShort();
     elements.layerCaveat.textContent = interpretationShort();
@@ -3005,9 +3037,11 @@
     const dataset = activeDataset();
     const state = app.stateFips ? stateName(app.stateFips) : "";
     const planningRegions = app.stateFips === "09";
-    elements.kicker.textContent = planningRegions ? "9 planning regions · National scale retained"
-      : state ? "State focus · National scale retained" : "National comparison";
-    elements.heading.textContent = state || "Counties across the lower 48";
+    const scope = state ? state + (planningRegions ? " · 9 planning regions" : "") + " · National scale" : "Lower 48";
+    const period = isTrendView() ? dataset?.trendPeriod : displayPeriod(dataset);
+    elements.kicker.textContent = [scope, FAMILY_LABELS[app.family], period].filter(Boolean).join(" · ");
+    const title = app.family === "cancer" && !isTrendView() ? cancerTypeLabel(dataset) : metricTitle(dataset);
+    elements.heading.textContent = title + (app.family === "cancer" && dataset?.sex ? " · " + dataset.sex : "");
     elements.dockLocation.textContent = app.countyFips
       ? countyLabel(app.featureByFips.get(app.countyFips))
       : state || "Lower 48";
@@ -3036,17 +3070,24 @@
         || (isCompositeView() && !available ? "This comparison needs data for every weighted measure. Some of these measures have no planning-region data." : "");
       elements.geographyNote.hidden = !inConnecticut || !gap;
       elements.geographyNote.textContent = inConnecticut && gap
-        ? `${gap} Try Housing & commute, Adult health, or Unemployment for regional data.`
+        ? `${gap} Try Housing, income & commute, Adult health, or Unemployment for regional data.`
         : "";
     }
-    if (isCompositeView()) {
-      const excluded = features.filter(feature => activeRecord(feature.properties.fips)?.status === "excluded").length;
-      elements.coverage.textContent = `${available.toLocaleString()} comparable · ${excluded.toLocaleString()} excluded of ${features.length.toLocaleString()}`;
-    } else {
-      const notDesignated = features.filter(feature => activeRecord(feature.properties.fips)?.status === "not_designated").length;
-      elements.coverage.textContent = `${available.toLocaleString()} of ${features.length.toLocaleString()} available`
-        + (notDesignated ? ` · ${notDesignated.toLocaleString()} not designated` : "");
-    }
+    const separateStatus = isCompositeView() ? "excluded" : "not_designated";
+    const separate = features.filter(feature => activeRecord(feature.properties.fips)?.status === separateStatus).length;
+    const missing = features.length - available - separate;
+    const counts = [
+      available.toLocaleString() + (isCompositeView() ? " comparable" : " available"),
+      missing.toLocaleString() + " missing"
+    ];
+    if (separate || isCompositeView()) counts.push(separate.toLocaleString() + (isCompositeView() ? " excluded" : " not designated"));
+    elements.coverage.replaceChildren(...counts.map(text => {
+      const line = document.createElement("span");
+      line.textContent = text;
+      return line;
+    }));
+    elements.legendMissingLabel.textContent = missing.toLocaleString()
+      + (isCompositeView() ? " missing one or more inputs" : " unavailable or suppressed");
   }
 
   function renderAllText() {
@@ -3068,11 +3109,19 @@
   function changeFamily() {
     app.family = elements.family.value;
     populateMeasures();
+    loadSelection();
+  }
+
+  function loadSelection() {
     withPendingData(() => {
+      if (isCompositeView()) {
+        renderRecipeBuilder();
+        elements.recipeBuilder.hidden = false;
+      }
       populateCounties();
       repaintMap();
       renderAllText();
-      announce(`${metricTitle(activeDataset())} loaded. ${activeScaleAnnouncement(activeDataset())}`);
+      announce(`${elements.heading.textContent} loaded. ${activeScaleAnnouncement(activeDataset())}`);
     });
   }
 
@@ -3080,6 +3129,22 @@
     const target = desktopLegend.matches ? control : elements.map;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest" });
+  }
+
+  function selectMeasure(family, dataset) {
+    if (family === "cancer") {
+      app.cancerId = datasetCancerId(dataset);
+      app.sexId = datasetSexId(dataset);
+      app.cancerView = "incidence";
+    } else if (family === "disasters") {
+      app.disasterId = dataset.id;
+    } else {
+      app.selectedDatasetIds[family] = dataset.id;
+    }
+    elements.family.value = family;
+    changeFamily();
+    elements.heading.focus({ preventScroll: true });
+    elements.heading.scrollIntoView({ block: "nearest" });
   }
 
   function attachMeasureShortcuts(shortcuts) {
@@ -3109,7 +3174,7 @@
     release.querySelector("#dismiss-release-shortcuts").addEventListener("click", () => {
       try { localStorage.setItem(storageKey, "1"); } catch (_) {}
       release.hidden = true;
-      elements.reset.focus({ preventScroll: true });
+      (elements.reset.offsetWidth ? elements.reset : viewMenu).focus({ preventScroll: true });
     });
     return release;
   }
@@ -3123,32 +3188,23 @@
     } else {
       app.selectedDatasetIds[app.family] = elements.measure.value;
     }
-    withPendingData(() => {
-      populateCounties();
-      repaintMap();
-      renderAllText();
-      announce(`${metricTitle(activeDataset())} loaded. ${activeScaleAnnouncement(activeDataset())}`);
-    });
+    loadSelection();
   }
 
   function changeSex() {
     app.sexId = elements.sex.value;
-    withPendingData(() => {
-      populateCounties();
-      repaintMap();
-      renderAllText();
-      announce(`${metricTitle(activeDataset())}, ${activeDataset()?.sex || "selected group"}, loaded. ${activeScaleAnnouncement(activeDataset())}`);
-    });
+    loadSelection();
   }
 
   function changeCancerView() {
     app.cancerView = elements.cancerView.value;
-    repaintMap();
-    renderAllText();
-    announce(`${metricTitle(activeDataset())} loaded. ${activeScaleAnnouncement(activeDataset())}`);
+    loadSelection();
   }
 
   function resetView() {
+    ++selectionVersion;
+    clearLayerError();
+    setLayerLoading(false);
     cancelMapGesture();
     app.family = "cancer";
     app.cancerId = "001";
@@ -3162,7 +3218,6 @@
     elements.family.value = "cancer";
     elements.state.value = "";
     initializeDefaultRecipe();
-    recomputeComposite();
     populateMeasures();
     populateCounties();
     renderFocusedState(true);
@@ -3186,7 +3241,24 @@
     window.setTimeout(() => { elements.announcer.textContent = message; }, 20);
   }
 
+  const viewMenu = document.querySelector("#view-menu");
+  const viewActions = document.querySelector("#view-actions");
+  function closeViewActions() {
+    if (viewMenu.getAttribute("aria-expanded") !== "true") return;
+    if (viewActions.contains(document.activeElement)) viewMenu.focus({ preventScroll: true });
+    viewMenu.setAttribute("aria-expanded", "false");
+  }
+
   function attachEvents() {
+    viewMenu.addEventListener("click", () => {
+      viewMenu.setAttribute("aria-expanded", String(viewMenu.getAttribute("aria-expanded") !== "true"));
+    });
+    document.addEventListener("click", event => {
+      if (!viewMenu.contains(event.target)) closeViewActions();
+    });
+    document.addEventListener("focusin", event => {
+      if (!viewActions.contains(event.target) && !viewMenu.contains(event.target)) closeViewActions();
+    });
     placeLegend();
     if (!elements.map.hasAttribute("tabindex")) elements.map.tabIndex = 0;
     elements.map.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown");
@@ -3229,7 +3301,13 @@
     window.addEventListener("resize", () => requestAnimationFrame(thinLegendTicks));
     elements.factClose.addEventListener("click", () => clearCounty(true));
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && app.countyFips) {
+      if (event.defaultPrevented || document.querySelector("#finder").open) return;
+      if (event.key === "Escape" && viewMenu.getAttribute("aria-expanded") === "true") {
+        closeViewActions();
+        viewMenu.focus();
+        return;
+      }
+      if (event.key === "Escape" && app.countyFips && !elements.county.inert) {
         event.preventDefault();
         clearCounty(true);
       }
@@ -3321,13 +3399,12 @@
         throw new Error("Data files do not match the expected format.");
       }
       updateFamilyOptions();
-      elements.family.disabled = false;
       buildGeographyIndexes();
       initializeDefaultRecipe();
-      // The default recipe inputs and the first measure shown are the only
-      // records needed before the map can paint.
-      await Promise.all(pendingDatasetRefs().map(entry => ensureDataset(entry[0], entry[1])));
-      recomputeComposite();
+      // My priorities requests its own inputs when selected.
+      await Promise.all(pendingDatasetRefs().map(([family, dataset]) => ensureDataset(family, dataset)));
+      elements.family.disabled = false;
+      elements.reset.disabled = false;
       populateStates();
       populateMeasures();
       populateCounties();
@@ -3361,6 +3438,7 @@
       renderAllText();
       elements.message.hidden = true;
       if (activeRelease) attachMeasureShortcuts(activeRelease);
+      if (window.AtlasMeasureSearch) window.setupMeasureFinder?.(app.data, FAMILY_LABELS, selectMeasure);
       announce(`The map loaded ${app.geo.features.length.toLocaleString()} county and planning-region boundaries. It shows ${metricTitle(activeDataset())}. ${activeScaleAnnouncement(activeDataset())}`);
     } catch (error) {
       showError(error);

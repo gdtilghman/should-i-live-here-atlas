@@ -34,7 +34,8 @@ no ZIP-code or neighborhood data. It has no accounts or ads.
 
 ## What you can do
 
-- Pick a measure and see it on the national map. Colors use a fixed national
+- Search all 92 measures by name or topic, or browse by dataset. The map
+  counts missing estimates separately. Colors use a fixed national
   scale, so a state view keeps the same colors.
 - Click or tap a county to open its state view and its details.
 - Zoom with the mouse wheel, a pinch, or the zoom buttons. Pan with a drag, or

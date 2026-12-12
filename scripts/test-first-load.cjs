@@ -1,11 +1,8 @@
 'use strict';
 // Keeps the first-load page weight a checked number.
 //
-// The app used to download every layer before it could paint, 1,981 KB
-// gzipped. It now reads a manifest and fetches only the datasets a view needs,
-// measured at 674 KB. Nothing about that is self-enforcing: one large dataset
-// added to the default recipe would quietly undo it, and no existing test
-// would notice.
+// The first map needs the boundaries, manifest and initial measure.
+// My priorities has a separate check for its on-demand inputs below.
 //
 // Sizes are gzipped, because that is what a visitor actually transfers.
 // Run scripts/build-shards.py and scripts/build-geometry.py first; both
@@ -14,6 +11,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const zlib = require('node:zlib');
 
 const root = path.resolve(__dirname, '..');
@@ -61,9 +59,39 @@ function shardFile(manifest, key) {
   return file;
 }
 
-function firstLoadKeys() {
-  return [...defaultRecipeKeys(), FIRST_MEASURE];
+// Run the app's actual selection logic with the published manifest. Stop
+// before init so this test needs neither a browser nor a network connection.
+function pendingKeys() {
+  const source = fs.readFileSync(path.join(root, 'dist', 'app.js'), 'utf8');
+  const context = {
+    d3: require('../dist/vendor/d3.min.js'),
+    window: { matchMedia: () => ({}) },
+    document: { querySelector: () => null, querySelectorAll: () => [] },
+    families: readJson(manifestPath).families, URL,
+  };
+  vm.runInNewContext(source.replace('  init();', `
+    app.data = families;
+    initializeDefaultRecipe();
+    const keys = () => pendingDatasetRefs().map(([family, dataset]) => family + ':' + dataset.id);
+    globalThis.initial = keys();
+    app.family = 'composite';
+    globalThis.priorities = keys();
+    for (const [, dataset] of pendingDatasetRefs()) dataset.records = {};
+    globalThis.cached = keys();
+  `), context);
+  return context;
 }
+
+function firstLoadKeys() {
+  return Array.from(pendingKeys().initial);
+}
+
+test('ranking files are fetched on first use and reused after loading', { skip }, () => {
+  const { initial, priorities, cached } = pendingKeys();
+  assert.deepStrictEqual(Array.from(initial), [FIRST_MEASURE]);
+  assert.deepStrictEqual(Array.from(priorities), defaultRecipeKeys());
+  assert.equal(cached.length, 0);
+});
 
 test('every default input named by the app exists in the manifest', { skip }, () => {
   const manifest = readJson(manifestPath);
@@ -78,15 +106,13 @@ test('the first load stays inside its budget', { skip }, () => {
   const total = gz(geometryPath) + gz(manifestPath) + shards;
   const kb = Math.round(total / KB);
 
-  assert.ok(total <= 750 * KB, `first load is ${kb} KB gzipped, over the 750 KB budget`);
+  assert.ok(total <= 600 * KB, `first load is ${kb} KB gzipped, over the 600 KB budget`);
   // A sudden collapse means a file went missing or emptied, not that the app
   // got faster.
   assert.ok(total >= 300 * KB, `first load is only ${kb} KB gzipped; a file is probably missing`);
 });
 
 test('no single shard dominates the first load', { skip }, () => {
-  // One large layer landing in the default recipe is the likeliest way this
-  // regresses, and a total-only budget would absorb it until it was too late.
   const manifest = readJson(manifestPath);
   for (const key of firstLoadKeys()) {
     const file = shardFile(manifest, key);
