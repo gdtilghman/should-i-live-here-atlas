@@ -1017,3 +1017,83 @@ html[data-skin="weather"] .brand-panel .quiet-button[aria-pressed="true"] { bord
 
 .brand-panel .updates-link { color: inherit; text-underline-offset: .25em; margin-inline-start: .75em; white-space: nowrap; }
 .brand-panel:has(#release-shortcuts:not([hidden])) .updates-link { display: none; }
+
+/* Measure search uses the manifest, so the list works before other layers load. */
+.find-measure, #retry-layer {
+  display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 46px;
+  padding: .6rem .85rem; border: 1px solid #a8d4f3; border-radius: 6px;
+  background: #133857; color: white; font: 700 1rem/1.25 var(--sans); text-align: left;
+}
+.find-measure svg { flex: none; }
+.find-measure b { margin-left: auto; padding: .12em .48em; background: #d5edff; color: #12344e; border-radius: 4px; font-size: var(--t-label); }
+html[data-skin="weather"] .find-measure { background: #153657; border-color: var(--wx-ink); border-radius: 4px; }
+.find-measure:hover, html[data-skin="weather"] .find-measure:hover, #retry-layer:hover { background: #205881; }
+.map-stage > .find-measure, #view-menu { display: none; }
+#finder {
+  --surface: var(--wx-paper, #0d2033); --ink: var(--wx-ink, #f4f9ff); --line: var(--wx-line, #405f79);
+  --muted: var(--wx-muted, #c3d5e5); --highlight: #1c4263;
+  width: min(39rem, 95vw); max-width: none; padding: 0; border: 1px solid var(--line);
+  color: var(--ink); background: var(--surface); border-radius: .75rem; box-shadow: 0 1rem 4rem #06182f50;
+}
+html[data-skin="weather"] #finder { --highlight: #e6f1fc; }
+#finder::backdrop { background: #061425ad; }
+#finder section { display: flex; flex-direction: column; max-height: min(44rem, 87dvh); padding: 0 1rem; }
+.finder-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 0; }
+#finder h2 { margin: 0; font: 750 1.45rem/1.2 var(--sans); letter-spacing: -.025em; }
+#finder .icon-button { width: 44px; height: 44px; color: inherit; font-size: 1.45rem; }
+#finder-query { flex: none; font: 1rem/1.4 var(--sans); border: 1.5px solid var(--muted); border-radius: .35rem; padding: .7rem; color: var(--ink); background: var(--surface); }
+#finder-query::placeholder { color: var(--muted); }
+#finder [role=status] { margin: .85rem 0; color: var(--muted); font-weight: 650; }
+#finder-options { list-style: none; margin: 0 -1rem; padding: 0; overflow-y: auto; overscroll-behavior: contain; }
+#finder-options li { transition: none !important; display: grid; gap: .14rem; border-top: 1px solid var(--line); cursor: pointer; padding: .75rem 1rem; line-height: 1.32; }
+#finder-options small, #finder-options span { font-size: .9rem; color: var(--muted); }
+#finder-options small { font-weight: 650; }
+#finder-options strong { font-size: 1.1rem; }
+#finder-options li:hover, #finder-options li[aria-selected="true"] { background: var(--highlight); }
+#finder-options li[aria-selected="true"] { box-shadow: inset 4px 0 #2680ce; }
+
+#map-heading, html[data-skin="weather"] #map-heading {
+  font: 750 clamp(1.35rem, 2vw, 1.92rem)/1.13 var(--sans); letter-spacing: -.025em;
+  max-width: none; text-transform: none; overflow-wrap: anywhere; margin-top: .25rem;
+}
+#location-kicker { line-height: 1.4; letter-spacing: .06em; }
+#coverage-pill {
+  display: grid; gap: .06rem; white-space: normal; border-radius: 5px; padding: .45rem .7rem;
+  font: 600 .9rem/1.3 var(--sans); font-variant-numeric: tabular-nums;
+}
+#coverage-pill span:first-child { font-weight: 800; }
+#retry-layer { margin-block: .5rem; }
+#county-map .missing-base { fill: #263b50; }
+#county-map .missing-line { stroke: #adc0d1; stroke-width: 2.6; }
+html[data-skin="weather"] #county-map .missing-base { fill: #f3f5f7; }
+html[data-skin="weather"] #county-map .missing-line { stroke: #51637a; }
+.legend-block .legend-missing, .legend-block .legend-outlier { font-size: var(--t-label); opacity: 1; }
+.legend-block .legend-missing span:first-child { flex: none; opacity: 1; background: repeating-linear-gradient(135deg, #263b50 0 4px, #adc0d1 4px 6px); }
+html[data-skin="weather"] .legend-block .legend-missing span:first-child { background: repeating-linear-gradient(135deg, #f3f5f7 0 4px, #51637a 4px 6px); }
+
+.fact-measure { margin: 0 0 .4rem; font-weight: 650; line-height: 1.3; }
+#fact-body .fact-value:not(.fact-value--status, .fact-value--long) { font-size: min(4rem, 24cqi); }
+#fact-panel .fact-grid { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.fact-grid:empty { display: none; }
+#fact-panel .fact-grid div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem .5rem; }
+#fact-panel .fact-grid span { text-transform: none; font-size: .9rem; letter-spacing: 0; opacity: .92; }
+#fact-panel .fact-grid strong { font-variant-numeric: tabular-nums; }
+#fact-panel .status-note, #fact-panel .source-line { font-size: .925rem; line-height: 1.45; }
+#fact-provenance { font-size: .875rem; line-height: 1.4; font-weight: 650; margin: 1rem 0 .55rem; }
+#fact-panel .source-line { margin-top: 0; padding: 0; }
+.source-line summary { cursor: pointer; padding: .75rem 0; font-weight: 700; }
+#fact-exact { color: inherit; margin: 0 0 .65rem; font-weight: 700; }
+#fact-panel .source-line a { margin-right: .6rem; }
+@media (max-width: 760px) {
+  #view-menu { display: block; position: absolute; right: 14px; top: 14px; min-width: 44px; width: 44px; min-height: 44px; padding: 0; }
+  #view-menu[aria-expanded=false] + #view-actions { display: none; }
+  #view-actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-actions .quiet-button { min-height: 44px; white-space: normal; }
+  .brand-panel .brand-copy { padding-right: 48px; }
+  html[data-skin="weather"] .brand-panel h1 { font-size: clamp(1.26rem, 6.4vw, 1.6rem); }
+  .brand-panel .updates-link { display: inline-block; margin: .2em 0; }
+  .controls-panel > .find-measure { display: none; }
+  .map-stage > .find-measure { display: flex; margin-bottom: .9rem; }
+  #coverage-pill { display: flex; flex-wrap: wrap; gap: .15rem 1rem; }
+  #finder section { max-height: 83dvh; }
+}

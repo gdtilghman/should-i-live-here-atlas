@@ -97,7 +97,7 @@ def main():
                     "sourceUrl": dataset.get("sourceUrl") or family_source_url or "",
                     "citation": dataset.get("citation") or family_citation or "",
                     "note": dataset.get("note") or "",
-                    "familyNote": "" if dataset["id"] == "food-insecurity" else family_note,
+                    "familyNote": "" if family_name == "places" and not score_eligible else family_note,
                     "connecticutGap": dataset.get("connecticutGap"),
                 }
             )
@@ -154,8 +154,14 @@ def main():
             "community:housing-units": ["moe"],
             "food:grocery-stores-per-1000": ["storeCount"],
             "food:low-income-low-access": ["tractResidents", "population2020"],
-            "places:food-insecurity": ["low", "high", "crude", "crudeLow", "crudeHigh"],
+            "food:snap-stores-per-1000": ["storeCount"],
+            "community:housing-vacancy": ["moe", "numerator", "denominator"],
+            "community:poverty-rate": ["moe", "numerator", "denominator"],
+            "community:median-property-tax": ["moe"],
+            "community:property-tax-share": ["medianTax", "medianHomeValue"],
         }.get(measure["key"])
+        if measure["family"] == "places" and not measure["scoreEligible"]:
+            fields = ["low", "high", "crude", "crudeLow", "crudeHigh"]
         if fields:
             measure["details"] = {field: [records[row["fips"]].get(field) for row in county_rows]
                                   for field in fields}

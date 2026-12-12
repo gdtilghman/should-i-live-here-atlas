@@ -55,7 +55,7 @@ test('measures follow the manifest, with no extras', { skip }, () => {
     assert.equal(m.sourceUrl, d.sourceUrl || entry.sourceUrl || '', m.key);
     assert.equal(m.citation, d.citation || entry.citation || '', m.key);
     assert.equal(m.note, d.note || '', m.key);
-    assert.equal(m.familyNote, d.id === 'food-insecurity' ? '' : entry.note || '', m.key);
+    assert.equal(m.familyNote, family === 'places' && !m.scoreEligible ? '' : entry.note || '', m.key);
   });
   const crime = packed.measures.find(m => m.key === 'crime:violent-crime');
   assert.match(crime.note, /The FBI advises against ranking places with these data\./);
@@ -95,5 +95,5 @@ test('every packed value and status matches its layer file', { skip }, () => {
     });
   }
   assert.equal(available + missing, packed.measures.length * n);
-  assert.equal(available, 248813);
+  assert.equal(available, 271065);
 });

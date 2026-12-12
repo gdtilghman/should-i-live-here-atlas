@@ -34,7 +34,8 @@ no ZIP-code or neighborhood data. It has no accounts or ads.
 
 ## What you can do
 
-- Pick a measure and see it on the national map. Colors use a fixed national
+- Search all 92 measures by name or topic, or browse by dataset. The map
+  counts missing estimates separately. Colors use a fixed national
   scale, so a state view keeps the same colors.
 - Click or tap a county to open its state view and its details.
 - Zoom with the mouse wheel, a pinch, or the zoom buttons. Pan with a drag, or
@@ -145,7 +146,7 @@ in [mcp/](mcp/).
 
 ## Data
 
-The atlas has 84 county measures in 16 families. Each layer shows its source,
+The atlas has 92 county measures in 16 families. Each layer shows its source,
 period and cautions in the app. [LICENSE-DATA.md](LICENSE-DATA.md) lists the
 full terms for each source. The `docs/*-source-audit.md` files record how each
 source was checked.
@@ -155,12 +156,12 @@ source was checked.
 | Cancer | 11 | NCI and CDC State Cancer Profiles, 2018-2022 incidence, with five-year trends |
 | Disaster declarations | 17 | FEMA OpenFEMA Disaster Declarations Summaries v2, 2000-2025 |
 | Modeled hazard loss | 10 | FEMA National Risk Index v1.20 |
-| Housing, income and commute | 7 | US Census Bureau American Community Survey, 2020-2024 |
+| Housing, income and commute | 11 | US Census Bureau American Community Survey, 2020-2024 |
 | Primary care shortage | 1 | HRSA Health Professional Shortage Areas |
 | Unemployment | 1 | BLS Local Area Unemployment Statistics, 2025 |
 | Broadband access gap | 2 | FCC Connect2Health resident-weighted June 2024 and FCC National Broadband Map unit-based June 2026 |
-| Food access | 4 | USDA Food Environment Atlas and SNAP-authorized Retailer Access Map |
-| Adult health | 16 | CDC PLACES, 2024 and 2025 releases (2022 and 2023 BRFSS data) |
+| Food access | 5 | USDA Food Environment Atlas and SNAP-authorized Retailer Access Map |
+| Adult health | 19 | CDC PLACES, 2024 and 2025 releases (2022 and 2023 BRFSS data) |
 | Air quality (PM2.5) | 1 | CDC Tracking Network, EPA Downscaler model, 2020-2022 |
 | Wildfire | 2 | USDA Forest Service, Wildfire Risk to Communities (2nd edition) |
 | Drinking water | 1 | EPA ECHO SDWA data (SDWIS), 2023-2025 violations from the 2026 Q3 snapshot |
@@ -174,11 +175,18 @@ their income on housing. The climate maps use 1991–2020 county averages for
 hot days, warm nights and days reaching freezing. Days reaching freezing are
 available on the map and in comparisons, and excluded from rankings.
 
-The [six comparison measures](docs/food-income-source-audit.md) cover grocery
+The [first six comparison measures](docs/food-income-source-audit.md) cover grocery
 store density, distance to large food stores, low-income tracts with limited
 SNAP access, adult food insecurity, median household income and housing units.
 Adult food insecurity covers 2,263 areas in 37 states. All six are excluded
 from My priorities and MCP rankings.
+
+[Eight further comparisons](docs/food-income-source-audit.md#household-comparisons)
+show SNAP store density, housing insecurity, unreliable transportation,
+utility shutoff threats, housing vacancy, poverty, median annual property tax
+and its estimated share of median home value. These comparisons stay out
+of rankings. The percentage compares two medians and cannot predict a bill
+for a particular home.
 
 The original food access measure estimates the share of occupied homes without a vehicle and more
 than one road mile from a SNAP-authorized retailer. The two broadband layers
@@ -258,8 +266,8 @@ as well as this project.
   place causes an outcome.
 - **Missing is not zero.** Suppressed, excluded or unavailable values stay
   empty. The app shows them apart from a true zero.
-- **Some areas have gaps.** Connecticut has planning-region data in 60 of
-  the 84 measures. Five disaster measures have partial coverage, and 24
+- **Some areas have gaps.** Connecticut has planning-region data in 67 of
+  the 92 measures. Five disaster measures have partial coverage, and 25
   measures, including cancer incidence, have no regional values. The map
   and MCP explain missing values. [Connecticut source audit](docs/connecticut-gap-audit.md)
 - **Some sources warn against ranking.** The CDC advises against ranking

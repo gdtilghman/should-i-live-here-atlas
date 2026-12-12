@@ -1,3 +1,6 @@
+import search from '../../dist/measure-search.js';
+const { SYNONYM_GROUPS } = search;
+
 // In-memory database over the packed atlas data.
 // Cloudflare Worker safe: ES module, no dependencies, no Node-only APIs.
 
@@ -20,50 +23,6 @@ const COUNTY_SUFFIXES = [
   ' city and borough',
   ' municipality',
   ' planning region',
-];
-
-const SYNONYM_GROUPS = [
-  {
-    words: ['cost of living', 'living costs', 'affordability', 'housing cost', 'housing costs', 'cost'],
-    keys: ['community:median-rent', 'community:median-home-value'],
-    proxy: true,
-  },
-  {
-    words: ['home value', 'home values', 'home price', 'home prices', 'house price', 'house prices'],
-    keys: ['community:median-home-value'],
-    proxy: true,
-  },
-  { words: ['owner cost burden', 'owner housing cost burden'], keys: ['community:owner-cost-burden'], proxy: false },
-  { words: ['rent burden'], keys: ['community:rent-burden'], proxy: false },
-  { words: ['rent'], keys: ['community:median-rent'], proxy: true },
-  { words: ['grocery', 'grocery stores', 'grocery store density'], keys: ['food:grocery-stores-per-1000'], proxy: false },
-  { words: ['grocery access', 'supermarket access', 'low grocery access'], keys: ['food:low-grocery-access'], proxy: false },
-  { words: ['nearest supermarket', 'nearest grocery store'], keys: ['food:low-grocery-access'], proxy: true },
-  { words: ['food desert', 'food deserts'], keys: ['food:low-income-low-access'], proxy: true },
-  { words: ['low income low access', 'low-income low-access', 'lila'], keys: ['food:low-income-low-access'], proxy: false },
-  { words: ['adult food insecurity', 'food insecurity'], keys: ['places:food-insecurity'], proxy: false },
-  { words: ['income', 'median household income', 'median income', 'household income'], keys: ['community:median-household-income'], proxy: false },
-  { words: ['residential units', 'housing units', 'total housing units'], keys: ['community:housing-units'], proxy: false },
-  { words: ['food access', 'snap retailer access', 'snap-authorized retailer access', 'snap store access'], keys: ['food:without-vehicle-over-one-road-mile'], proxy: false },
-  { words: ['broadband units', 'serviceable unit broadband', 'residential broadband units',
-    'residential serviceable units', 'broadband serviceable units', 'residential broadband serviceable units'], keys: ['broadband:units-without-100-20'], proxy: false },
-  { words: ['residential broadband serviceable locations', 'broadband serviceable locations'], keys: ['broadband:units-without-100-20'], proxy: true },
-  { words: ['internet', 'broadband'], keys: ['broadband:without-100-20'], proxy: false },
-  { words: ['cancer'], keys: ['cancer:001'], proxy: false },
-  { words: ['violent crime'], keys: ['crime:violent-crime'], proxy: false },
-  { words: ['property crime'], keys: ['crime:property-crime'], proxy: false },
-  { words: ['crime', 'safety'], keys: ['crime:violent-crime', 'crime:property-crime'], proxy: false },
-  { words: ['unemployment', 'jobs', 'employment'], keys: ['employment:unemployment-rate'], proxy: false },
-  { words: ['air quality', 'air pollution', 'pollution', 'air'], keys: ['air:pm25-2020-2022'], proxy: false },
-  { words: ['drinking water', 'water'], keys: ['water:health-violations-2023-2025'], proxy: false },
-  { words: ['wildfire', 'fire'], keys: ['wildfire:risk-to-homes'], proxy: false },
-  { words: ['heat', 'hot days'], keys: ['climate:hot-days-95f'], proxy: false },
-  { words: ['commute'], keys: ['community:commute'], proxy: false },
-  { words: ['primary care', 'doctors', 'health care', 'healthcare'], keys: ['healthcare:hpsa-primary-care'], proxy: false },
-  { words: ['traffic', 'road safety'], keys: ['traffic:deaths-2019-2023'], proxy: false },
-  { words: ['storms', 'severe weather'], keys: ['storms:storm-total'], proxy: false },
-  { words: ['tornado', 'tornadoes'], keys: ['storms:storm-tornado'], proxy: false },
-  { words: ['uninsured', 'health insurance'], keys: ['places:uninsured'], proxy: false },
 ];
 
 function escapeRegExp(text) {

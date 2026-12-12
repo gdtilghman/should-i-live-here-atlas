@@ -40,10 +40,15 @@ and 22 measures without any. [Food and broadband sources](national-access-source
 
 The [food, income and housing additions](food-income-source-audit.md)
 supply 36 more regional values across four measures. The two historical
-USDA grocery measures use the former counties. There are now 515 numeric
+USDA grocery measures use the former counties. That release had 515 numeric
 values in 60 measures, with 24 measures unavailable across all nine regions.
 
-All 84 active shards have an explicit record for each of the nine regions.
+The [household comparisons](food-income-source-audit.md#household-comparisons)
+add 63 regional values in seven measures. The SNAP store density series
+uses the former county boundaries. The current release has 578 numeric
+region values across 67 measures. Another 25 have no regional values.
+
+All 92 active shards have an explicit record for each of the nine regions.
 Tests compare the other 3,099 records in every shard with the previous release.
 National color scales and rankings use the new coverage.
 

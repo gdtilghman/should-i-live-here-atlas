@@ -351,8 +351,8 @@ def migrate_families(regional, baseline, scratch, notes):
             dataset["min"], dataset["max"] = min(nums), max(nums)
             audit[family][identifier] = dict(sorted(Counter(r["status"] for r in incoming.values()).items()))
         write(scratch / f"{family}.json", payload)
-    assert sum(map(len, audit.values())) == 84
-    assert sum(bool(c.get('available')) for family in audit.values() for c in family.values()) == 60
+    assert sum(map(len, audit.values())) == 92
+    assert sum(bool(c.get('available')) for family in audit.values() for c in family.values()) == 67
     return shards, audit
 
 
